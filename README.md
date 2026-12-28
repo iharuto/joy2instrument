@@ -22,19 +22,19 @@ Joy-Con 2を振って演奏する実験的なメロディ生成楽器。決め�
 
 ハードウェアなしでもデモを開始してパッドをドラッグできます。音声を有効化してください。
 
-## v0.7 — Page 2: 空間弦楽器
+## v0.8 — Page 2: Groove Lab
 
-左Joy-Conの画面接続側から右へ平行な弦を伸ばし、右Joy-Conで弾く試験的な空中楽器。カメラ・マイク・外部センサーは使わない。ページ1の従来の発音方式を初期設定に戻した（フレーズ方式も選べる）。
+ページ1は従来の自由演奏（位相積分方式が初期設定）を維持。ページ2の弦楽器は、短いリズミカルなモチーフを演奏するモードに変更しました。参照したインタラクティブな楽器の操作概念を発展させた別の作品で、音源・旋律・画面はすべて独自のものです。
 
-1. 左右を接続し、音声を有効化。ページ2を開く。
-2. 両手を同じ向きに持ち、右手を左の接続面から約12cm右に置いて静止する。「位置をリセット・校正」を押す。左←／右Aでも校正できる。
-3. ハープは、右手を上下に動かし水平な仮想弦を横切る。弦ごとの音高は固定され、一度の速い動きで複数弦を弾ける。
-4. バイオリンは、右手を各弦に沿って左右に動かす。弦の位置で基音、左手からの距離で音高、移動速度で音量と音色が変化する。止めると音が消える。左↓／右Bでミュート。
-5. 方向が逆なら左右・上下反転を試す。弦の間隔も調整できる。Joy-Conなしでは「マウスデモ」を選びドラッグする。
+1. 「音声を有効化」、左右を接続し、Page 2を開く。片手でも使用できます。
+2. 振り始めや方向を切り返すと、1秒前後のフレーズ（左手はベース＋打音、右手はシンセ・メロディ）が鳴ります。符号付きの運動方向により上昇・下降・バウンスを区別し、強さによって音量・音色が変化します。絶対的な上下方向を推定するものではありません。方向軸と感度は調整可能です。
+3. 同じ振り方は同じ音列になります。同一キーのマイナーペンタトニック音階を共有し、左右を重ねて演奏できます。余韻を残しながら、次の振りはその手の未発音部分を置き換えます。継続的な動きで自動の連符は生成しません。
+4. 120 BPMが初期設定です。16分音符への同期で拍に沿って演奏し、ビートは任意に開始・停止できます。同期を切れば発音を待たせません。
+5. 右A／左←で手ごとの状態をリセット、右B／左↓でミュート、右X/Y／左↑/→でオクターブ制御します。画面の6つのボタンでも各フレーズを試せます。
 
-### 位置入力の重要な制約
+### 実装
 
-Joy-Con 2には左右間の絶対距離を測定するセンサーがない。[任天堂の仕様](https://www.nintendo.com/jp/hardware/switch2/specs/index.html)にある加速度、ジャイロ、マウスセンサーのうち、この版では加速度とジャイロだけを使う。左右それぞれの姿勢基準をジャイロで更新し、重力を除いた加速度を積分して、減衰つき速度と位置を推定。左右の推定変位の差を弦の座標に用いる。静止判定で速度をゼロにするが、位置の誤差は蓄積する。表示のcmは校正した初期距離を基準にした近似であり、実測ではない。左右を同じ向きに保持した短い動作向けであり、左手の回転に弦が完全追従するものではない。位置がずれたら校正する。物理的な精度は未検証。
+左右独立のストローク検出器で、重力成分を除いた加速度とバイアス補正した角速度を平滑化・統合し、約65msの短い観測窓から符号付き方向と強度を計算します。動きが閾値を超えるか、明確な反転があると発音し、静止で再アームします。短いモチーフは固定のスケール度数とシンコペーションから計算し、共通テンポ上の発音時刻をWeb Audioに少し先行してスケジューリングします。ベース、シンセ、キック、スネア、ハイハットはすべてリアルタイムで合成します。既存作品の音源・旋律は使用していません。
 
 ## v0.6 — 自由演奏・フレーズ
 
@@ -47,7 +47,7 @@ Joy-Con 2には左右間の絶対距離を測定するセンサーがない。[�
 
 おすすめ：ゆっくりした振りと素早い振りを組み合わせ、途中で静止したり、方向を切り替えたりしてください。音が多ければ最短発音間隔を長くします。方向は絶対的な音高に対応するのではなく、音高の内部状態を変化させます。
 
-## Instrument design v0.7 (自由演奏)
+## Instrument design v0.8 (自由演奏)
 
 - Joy-Con 2 (L/R)を同時にBluetooth LE接続。手ごとの生IMUストリームを約50 Hzの共通時刻でサンプリングする。片手でも動作し、一方を切断しても他方で演奏を続けられる。自由演奏では位置を推定しない。
 - 静止時の角速度バイアスを引き、加速度の低周波成分を重力の近似として除去。
@@ -79,7 +79,7 @@ The mapping is coupled, continuous before quantization, causal, and interpretabl
 npm test
 ```
 
-Node.js 18+; no npm install is required. Synthetic tests check silence at rest, deterministic replay, gesture inversion, amplitude effects, button edges/muting, packet parsing, calibration and interrupted input, including a resting second hand, opposed gestures, partial disconnect, and dual-input replay. A mocked Web Bluetooth/DOM integration test exercises simultaneous connection, independent calibration, recording and one-sided disconnection. Phrase-mode tests cover steady motion, onset/reversal, accent, minimum spacing, rest/mute, deterministic replay, and backward compatibility for version 2 recordings. String-mode tests cover geometric string crossing, silence, continuous bowing, relative IMU movement and calibration. Physical latency, position accuracy, and musical feel remain to be tested.
+Node.js 18+; no npm install is required. Synthetic tests check silence at rest, deterministic replay, gesture inversion, amplitude effects, button edges/muting, packet parsing, calibration and interrupted input, including a resting second hand, opposed gestures, partial disconnect, and dual-input replay. A mocked Web Bluetooth/DOM integration test exercises simultaneous connection, independent calibration, recording and one-sided disconnection. Phrase-mode tests cover steady motion, onset/reversal, accent, minimum spacing, rest/mute, deterministic replay, and backward compatibility for version 2 recordings. Groove-mode tests cover motion onset/reversal, silence during steady motion and rest, fixed motif shapes, rhythmic synchronization, shared scale, and independent hands. Physical latency, gesture classification and musical feel remain to be tested.
 
 ### Known limitations / next experiments
 
@@ -94,7 +94,7 @@ Node.js 18+; no npm install is required. Synthetic tests check silence at rest, 
 - index.html / style.css / app.js — interface, calibration, trace and recording
 - joycon.js — BLE transport and packet decoder
 - engine.js — deterministic dynamics
-- strings.js / string-ui.js — virtual string geometry, relative IMU estimator, and page 2
+- groove.js / groove-ui.js — deterministic short motifs, stroke detection, timing and page 2
 - audio.js — realtime oscillator-based sound synthesis
 - tests/ — offline engine and mocked dual-connection tests
 
