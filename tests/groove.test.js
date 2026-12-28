@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {StrokeDetector,makeMotif,nearestStart,MOTIFS,beatSeconds} from '../groove.js';
+import {StrokeDetector,makeMotif,nearestStart,MOTIFS,beatSeconds,PATTERN_BANK,choosePattern,trajectoryView} from '../groove.js';
 const cal={gyro:[0,0,0],accel:[0,0,1]};
 const run=(fn,input='auto')=>{
  const d=new StrokeDetector();d.reset(cal);
@@ -67,4 +67,43 @@ test('common rhythmic grid bounds timing delay and supports unsnapped play',()=>
  assert.equal(start,5.125);assert.ok(start-5.07<beatSeconds(120)/4);
  assert.equal(nearestStart(5.07,5,120,false),5.07);
  assert.equal(nearestStart(5,5,120,true),5);
+});
+
+test('all fifty numbered patterns have distinct harmonic riffs on both hands',()=>{
+ assert.equal(PATTERN_BANK.length,50);
+ for(const side of ['L','R']){
+  const signatures=PATTERN_BANK.map(p=>{
+   const notes=makeMotif({side,kind:p.kind,variant:p.variant}).filter(e=>e.type==='note');
+   assert.ok(notes.length>=3&&notes.length<=8);
+   assert.ok(notes.every(e=>e.patternId===p.id&&e.t+e.duration<1.15));
+   assert.ok(notes.every(e=>[0,3,5,7,10].includes((e.midi-57+120)%12)));
+   return JSON.stringify(notes.map(n=>[n.t,n.midi,n.duration]));
+  });
+  assert.equal(new Set(signatures).size,50);
+ }
+});
+test('shape, speed and strength map deterministically to ten variants',()=>{
+ for(const kind of MOTIFS){
+  const ids=[];
+  for(const duration of [1.2,.05])for(const strength of [.2,.38,.54,.72,.94])ids.push(choosePattern(kind,strength,duration).id);
+  assert.equal(new Set(ids).size,10);
+ }
+});
+test('circles retrigger per revolution even without an intervening rest',()=>{
+ const events=run(t=>t<.2||t>3.5?h():h([2.7*Math.cos((t-.2)*2*Math.PI),2.7*Math.sin((t-.2)*2*Math.PI),0]));
+ assert.ok(events.length>=3);assert.ok(events.every(e=>e.kind==='circle'));
+ assert.ok(events.slice(1).every((e,i)=>e.t-events[i].t<1.1));
+});
+test('rapid taps and continued zigzags need no phrase-completion lockout',()=>{
+ const taps=run(t=>h([t>.2&&t<2&&((t-.2)%.30)<.14?3:0,0,0]));
+ assert.ok(taps.length>=5);assert.ok(taps.every(e=>e.kind==='tap'));
+ assert.ok(taps.slice(1).every((e,i)=>e.t-taps[i].t<.4));
+ const zig=run(t=>h([t<.3||t>2.4?0:(Math.floor((t-.3)/.25)%2===0?1:-1)*2.7,0,0]));
+ assert.ok(zig.length>=3);assert.ok(zig.every(e=>e.kind==='zigzag'));
+});
+test('trajectory view exposes normalized IMU features without claiming position',()=>{
+ const frames=Array.from({length:60},(_,i)=>({t:i/50,g:[Math.cos(i/60*2*Math.PI),Math.sin(i/60*2*Math.PI),0],a:[0,0,0]}));
+ const trace=trajectoryView(frames);
+ assert.equal(trace.source,'g');assert.equal(trace.axes,'X–Y');assert.equal(trace.points.length,60);
+ assert.ok(trace.points.every(p=>Math.hypot(...p)<=1+1e-8));
 });

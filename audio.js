@@ -15,7 +15,7 @@ export class InstrumentAudio {
     if(!this.ctx||this.ctx.state!=='running')return;
     if(note.articulation==='phrase')this.silence();
     const ctx=this.ctx,t=ctx.currentTime+0.003+Math.max(0,delay),f=440*2**((note.midi-69)/12);
-    const duration=note.duration,lead=timbre==='grooveLead',bass=timbre==='grooveBass';
+    const duration=note.duration,bell=timbre==='grooveBell',lead=timbre==='grooveLead'||bell,bass=timbre==='grooveBass';
     const env=ctx.createGain();env.gain.setValueAtTime(0.0001,t);
     env.gain.exponentialRampToValueAtTime(Math.max(0.0001,note.velocity*0.23),t+0.012);
     if(lead||bass){
@@ -29,19 +29,33 @@ export class InstrumentAudio {
       env.gain.exponentialRampToValueAtTime(0.0001,t+duration+0.065);
     }else env.gain.exponentialRampToValueAtTime(0.0001,t+duration+0.065);
     const filter=ctx.createBiquadFilter();filter.type='lowpass';
-    filter.frequency.value=bass?260+680*note.energy:lead?1600+4300*note.energy:timbre==='warm'?1200+1800*note.energy:3000+4500*note.energy;
+    filter.frequency.value=bass?310+850*note.energy:bell?3500+2800*note.energy:lead?1600+4300*note.energy:timbre==='warm'?1200+1800*note.energy:3000+4500*note.energy;
     const oscillators=[ctx.createOscillator(),ctx.createOscillator()];
-    oscillators[0].type=lead?'triangle':bass?'sine':timbre==='warm'?'triangle':'sine';
-    oscillators[1].type=lead?'sawtooth':bass?'triangle':'sine';
-    oscillators[0].frequency.value=f;oscillators[1].frequency.value=f*(lead?1.003:bass?2:timbre==='glass'?2:1.002);
+    oscillators[0].type=bell?'sine':lead?'triangle':bass?'sine':timbre==='warm'?'triangle':'sine';
+    oscillators[1].type=bell?'triangle':lead?'sawtooth':bass?'triangle':'sine';
+    oscillators[0].frequency.value=f;oscillators[1].frequency.value=f*(bell?2.01:lead?1.003:bass?2:timbre==='glass'?2:1.002);
     for(let i=0;i<2;i++){
-      const gain=ctx.createGain();gain.gain.value=i===0?1:(lead?.24:bass?.19:timbre==='glass'?.27:.18);
+      const gain=ctx.createGain();gain.gain.value=i===0?1:(bell?.24:lead?.24:bass?.19:timbre==='glass'?.27:.18);
       oscillators[i].connect(gain);gain.connect(filter);
       oscillators[i].start(t);oscillators[i].stop(t+duration+0.075);
     }
     filter.connect(env);env.connect(this.master);
+    // Gentle dotted-eighth filtered echo only for the Groove lead. The
+    // original free-play voice and bass are not routed through this effect.
+    let send=null;
+    if(lead&&note.echo>0){
+      if(!this.grooveEcho){
+        const delay=ctx.createDelay(1),tone=ctx.createBiquadFilter(),feedback=ctx.createGain(),wet=ctx.createGain();
+        tone.type='lowpass';tone.frequency.value=2400;feedback.gain.value=.21;wet.gain.value=.42;
+        delay.delayTime.value=note.echo;delay.connect(tone);tone.connect(feedback);feedback.connect(delay);
+        tone.connect(wet);wet.connect(this.master);
+        this.grooveEcho={delay,wet};
+      }
+      const {delay,wet}=this.grooveEcho;delay.delayTime.setTargetAtTime(note.echo,t,.03);wet.gain.setTargetAtTime(.42,t,.02);
+      send=ctx.createGain();send.gain.value=bell?.22:.16;env.connect(send);send.connect(delay);
+    }
     const voice={env,oscillators,group,start:t};this.voices.add(voice);
-    oscillators[0].onended=()=>{this.voices.delete(voice);env.disconnect();filter.disconnect();};
+    oscillators[0].onended=()=>{this.voices.delete(voice);env.disconnect();filter.disconnect();send?.disconnect();};
   }
   // Original procedural percussion; no recorded samples.
   percussion(kind,velocity=.6,delay=0,group=null){
@@ -74,6 +88,7 @@ export class InstrumentAudio {
   silenceGroup(group,pendingOnly=false){
     if(!this.ctx)return;
     const t=this.ctx.currentTime;
+    if(group==='groove-R'&&!pendingOnly&&this.grooveEcho){this.grooveEcho.wet.gain.cancelScheduledValues(t);this.grooveEcho.wet.gain.setTargetAtTime(0,t,.02);}
     for(const v of this.voices){
       if(v.group!==group||(pendingOnly&&v.start<=t))continue;
       v.env.gain.cancelScheduledValues(t);v.env.gain.setTargetAtTime(.0001,t,.008);
@@ -82,6 +97,7 @@ export class InstrumentAudio {
   }
   silence(){
     if(!this.ctx)return;
+    if(this.grooveEcho){const t=this.ctx.currentTime;this.grooveEcho.wet.gain.cancelScheduledValues(t);this.grooveEcho.wet.gain.setTargetAtTime(0,t,.02);}
     for(const v of this.voices){
       v.env.gain.cancelScheduledValues(this.ctx.currentTime);
       v.env.gain.setTargetAtTime(0.0001,this.ctx.currentTime,0.008);

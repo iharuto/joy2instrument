@@ -55,17 +55,32 @@
 </div>
 <section id="groovePage" hidden>
   <section class="panel grooveStage">
-    <div class="sectionhead grooveHeader"><div><h2>Groove Lab</h2><p>空中に形を描いて短いフレーズを演奏。</p></div><button id="grooveBeat" aria-pressed="false">ビートを開始</button></div>
+    <div class="sectionhead grooveHeader"><div><h2>Groove Lab</h2><p>形・速さ・強さで50の短いリフを演奏。</p></div><button id="grooveBeat" aria-pressed="false">ビートを開始</button></div>
     <canvas id="grooveCanvas" aria-label="リード・ベース・ビートの演奏タイムライン"></canvas>
-    <p id="grooveStatus" aria-live="polite">丸・直線・ジグザグを描いて、形ごとのフレーズを演奏。</p>
+    <p id="grooveStatus" aria-live="polite">5つの形から50のリフ。連続して振るとフレーズが重なります。</p>
     <div class="grooveHands">
-      <section class="grooveHand grooveLeft" aria-label="左手のベース"><div class="grooveHandHead"><div><h3>左手 / Bass</h3><span>ベース＋リズム · </span><span id="grooveCaptureL">準備</span></div><progress id="groovePowerL" max="1" value="0"></progress></div><output id="groovePhraseL">—</output>
-        <div class="motifButtons"><button id="L_circle"><span>◯</span>まる</button><button id="L_line"><span>／</span>直線</button><button id="L_zigzag"><span>〰</span>ジグザグ</button></div>
+      <section class="grooveHand grooveLeft" aria-label="左手のベース"><div class="grooveHandHead"><div><h3>左手 / Bass</h3><span>ベース＋リズム · </span><span id="grooveCaptureL">準備</span></div><progress id="groovePowerL" max="1" value="0"></progress></div>
+        <canvas id="grooveTraceL" class="gestureTrace" aria-label="IMU特徴軌跡"></canvas>
+        <div class="traceMeta"><span id="grooveTraceLabelL">IMU特徴軌跡</span><span id="grooveLayersL">重なり 0</span></div>
+        <output id="groovePhraseL">—</output><p class="grooveFeatures" id="grooveFeaturesL">—</p>
+        <div class="motifButtons"><button id="L_circle"><span>○</span>まる</button><button id="L_arc"><span>⌒</span>弧</button><button id="L_line"><span>／</span>直線</button><button id="L_zigzag"><span>〰</span>ジグザグ</button><button id="L_tap"><span>✦</span>タップ</button></div>
       </section>
-      <section class="grooveHand grooveRight" aria-label="右手のメロディ"><div class="grooveHandHead"><div><h3>右手 / Lead</h3><span>シンセ・メロディ · </span><span id="grooveCaptureR">準備</span></div><progress id="groovePowerR" max="1" value="0"></progress></div><output id="groovePhraseR">—</output>
-        <div class="motifButtons"><button id="R_circle"><span>◯</span>まる</button><button id="R_line"><span>／</span>直線</button><button id="R_zigzag"><span>〰</span>ジグザグ</button></div>
+      <section class="grooveHand grooveRight" aria-label="右手のメロディ"><div class="grooveHandHead"><div><h3>右手 / Lead</h3><span>シンセ・メロディ · </span><span id="grooveCaptureR">準備</span></div><progress id="groovePowerR" max="1" value="0"></progress></div>
+        <canvas id="grooveTraceR" class="gestureTrace" aria-label="IMU特徴軌跡"></canvas>
+        <div class="traceMeta"><span id="grooveTraceLabelR">IMU特徴軌跡</span><span id="grooveLayersR">重なり 0</span></div>
+        <output id="groovePhraseR">—</output><p class="grooveFeatures" id="grooveFeaturesR">—</p>
+        <div class="motifButtons"><button id="R_circle"><span>○</span>まる</button><button id="R_arc"><span>⌒</span>弧</button><button id="R_line"><span>／</span>直線</button><button id="R_zigzag"><span>〰</span>ジグザグ</button><button id="R_tap"><span>✦</span>タップ</button></div>
       </section>
     </div>
+    <div class="recentPatterns"><span>最近の認識</span><output id="grooveRecent">—</output></div>
+  </section>
+  <section class="panel patternBank">
+    <div class="sectionhead"><div><h2>50のリフ</h2><p>選ばれたパターンを左手・右手の色で表示。各ボタンで試聴できます。</p></div><label>試聴<select id="grooveBankSide"><option value="R">右 / Lead</option><option value="L">左 / Bass</option></select></label></div>
+    <div class="bankScroll"><div class="bankGrid">
+      <div></div><div class="bankSpeed">ゆっくり</div><div class="bankSpeed">速い</div>
+      <div class="bankAxis">強さ</div><div class="bankAxis">1</div><div class="bankAxis">2</div><div class="bankAxis">3</div><div class="bankAxis">4</div><div class="bankAxis">5</div><div class="bankAxis">1</div><div class="bankAxis">2</div><div class="bankAxis">3</div><div class="bankAxis">4</div><div class="bankAxis">5</div><div class="bankShape"><span>○</span>まる</div><button class="bankPad" id="bank_01" title="まる / ゆっくり / 強さ1">01</button><button class="bankPad" id="bank_02" title="まる / ゆっくり / 強さ2">02</button><button class="bankPad" id="bank_03" title="まる / ゆっくり / 強さ3">03</button><button class="bankPad" id="bank_04" title="まる / ゆっくり / 強さ4">04</button><button class="bankPad" id="bank_05" title="まる / ゆっくり / 強さ5">05</button><button class="bankPad" id="bank_06" title="まる / 速い / 強さ1">06</button><button class="bankPad" id="bank_07" title="まる / 速い / 強さ2">07</button><button class="bankPad" id="bank_08" title="まる / 速い / 強さ3">08</button><button class="bankPad" id="bank_09" title="まる / 速い / 強さ4">09</button><button class="bankPad" id="bank_10" title="まる / 速い / 強さ5">10</button><div class="bankShape"><span>⌒</span>弧</div><button class="bankPad" id="bank_11" title="弧 / ゆっくり / 強さ1">11</button><button class="bankPad" id="bank_12" title="弧 / ゆっくり / 強さ2">12</button><button class="bankPad" id="bank_13" title="弧 / ゆっくり / 強さ3">13</button><button class="bankPad" id="bank_14" title="弧 / ゆっくり / 強さ4">14</button><button class="bankPad" id="bank_15" title="弧 / ゆっくり / 強さ5">15</button><button class="bankPad" id="bank_16" title="弧 / 速い / 強さ1">16</button><button class="bankPad" id="bank_17" title="弧 / 速い / 強さ2">17</button><button class="bankPad" id="bank_18" title="弧 / 速い / 強さ3">18</button><button class="bankPad" id="bank_19" title="弧 / 速い / 強さ4">19</button><button class="bankPad" id="bank_20" title="弧 / 速い / 強さ5">20</button><div class="bankShape"><span>／</span>直線</div><button class="bankPad" id="bank_21" title="直線 / ゆっくり / 強さ1">21</button><button class="bankPad" id="bank_22" title="直線 / ゆっくり / 強さ2">22</button><button class="bankPad" id="bank_23" title="直線 / ゆっくり / 強さ3">23</button><button class="bankPad" id="bank_24" title="直線 / ゆっくり / 強さ4">24</button><button class="bankPad" id="bank_25" title="直線 / ゆっくり / 強さ5">25</button><button class="bankPad" id="bank_26" title="直線 / 速い / 強さ1">26</button><button class="bankPad" id="bank_27" title="直線 / 速い / 強さ2">27</button><button class="bankPad" id="bank_28" title="直線 / 速い / 強さ3">28</button><button class="bankPad" id="bank_29" title="直線 / 速い / 強さ4">29</button><button class="bankPad" id="bank_30" title="直線 / 速い / 強さ5">30</button><div class="bankShape"><span>〰</span>ジグザグ</div><button class="bankPad" id="bank_31" title="ジグザグ / ゆっくり / 強さ1">31</button><button class="bankPad" id="bank_32" title="ジグザグ / ゆっくり / 強さ2">32</button><button class="bankPad" id="bank_33" title="ジグザグ / ゆっくり / 強さ3">33</button><button class="bankPad" id="bank_34" title="ジグザグ / ゆっくり / 強さ4">34</button><button class="bankPad" id="bank_35" title="ジグザグ / ゆっくり / 強さ5">35</button><button class="bankPad" id="bank_36" title="ジグザグ / 速い / 強さ1">36</button><button class="bankPad" id="bank_37" title="ジグザグ / 速い / 強さ2">37</button><button class="bankPad" id="bank_38" title="ジグザグ / 速い / 強さ3">38</button><button class="bankPad" id="bank_39" title="ジグザグ / 速い / 強さ4">39</button><button class="bankPad" id="bank_40" title="ジグザグ / 速い / 強さ5">40</button><div class="bankShape"><span>✦</span>タップ</div><button class="bankPad" id="bank_41" title="タップ / ゆっくり / 強さ1">41</button><button class="bankPad" id="bank_42" title="タップ / ゆっくり / 強さ2">42</button><button class="bankPad" id="bank_43" title="タップ / ゆっくり / 強さ3">43</button><button class="bankPad" id="bank_44" title="タップ / ゆっくり / 強さ4">44</button><button class="bankPad" id="bank_45" title="タップ / ゆっくり / 強さ5">45</button><button class="bankPad" id="bank_46" title="タップ / 速い / 強さ1">46</button><button class="bankPad" id="bank_47" title="タップ / 速い / 強さ2">47</button><button class="bankPad" id="bank_48" title="タップ / 速い / 強さ3">48</button><button class="bankPad" id="bank_49" title="タップ / 速い / 強さ4">49</button><button class="bankPad" id="bank_50" title="タップ / 速い / 強さ5">50</button>
+    </div></div>
+    <div class="bankFooter"><label>キー 1–0<select id="grooveBankFamily"><option value="circle">まる</option><option value="arc">弧</option><option value="line">直線</option><option value="zigzag">ジグザグ</option><option value="tap">タップ</option></select></label><span>Shiftで反対の手 · <i class="bankColorL"></i> 左 <i class="bankColorR"></i> 右</span></div>
   </section>
   <section class="panel grooveConfig">
     <h2>演奏設定</h2>
@@ -77,10 +92,10 @@
       <label class="syncCheck"><input type="checkbox" id="grooveSync" checked> 16分音符に同期</label>
       <button id="grooveReset">演奏をリセット</button>
     </div>
-    <p class="small">丸を1周描く／直線に一振り／2回以上切り返す。ジェスチャーの後にいったん静止してください。振りの強さで音量・音色が変わります。形の認識には短い観測時間が必要です。各ボタンでもフレーズを試せます。</p>
+    <p class="small">丸、弧、直線、ジグザグ、短いタップ。形と速度・強さでパターンが決まります。フレーズの終了を待たず連続入力できます。表示の軌跡はIMU信号の2次元投影で、実際の位置ではありません。</p>
     <p class="small">Joy-Con：右A／左←で手の状態をリセット、B／左↓でミュート、X/Y／左↑/→でオクターブを変更。</p>
   </section>
 </section>
-<footer>v0.9 · Web Bluetooth + Web Audio · <a href="https://github.com/iharuto/joy2instrument">GitHub</a></footer>
+<footer>v1.0 · Web Bluetooth + Web Audio · <a href="https://github.com/iharuto/joy2instrument">GitHub</a></footer>
 </main><script type="module" src="app.js"></script>
 </body></html>

@@ -22,19 +22,19 @@ Joy-Con 2を振って演奏する実験的なメロディ生成楽器。決め�
 
 ハードウェアなしでもデモを開始してパッドをドラッグできます。音声を有効化してください。
 
-## v0.9 — Page 2: Groove Lab
+## v1.0 — Page 2: Groove Lab / 50 riffs
 
-ページ1は従来の自由演奏（位相積分方式が初期設定）を維持。ページ2の弦楽器は、短いリズミカルなモチーフを演奏するモードに変更しました。参照したインタラクティブな楽器の操作概念を発展させた別の作品で、音源・旋律・画面はすべて独自のものです。
+ページ1の従来の自由演奏（位相積分方式が初期設定）は維持しています。ページ2は空中ジェスチャーでオリジナルの短いリフをトリガーする楽器です。
 
-1. 「音声を有効化」、左右を接続し、Page 2を開く。片手でも使用できます。
-2. 空中に丸を描く、直線に一振り、ジグザグに2回以上切り返すなど、ジェスチャーの形で1秒前後のフレーズ（左手はベース＋打音、右手はシンセ・メロディ）が鳴ります。各ジェスチャーの後はいったん静止してください。強さによって音量・音色が変わります。認識に使うセンサーと感度は調整可能です。
-3. 同じ振り方は同じ音列になります。同一キーのマイナーペンタトニック音階を共有し、左右を重ねて演奏できます。余韻を残しながら、次の振りはその手の未発音部分を置き換えます。継続的な動きで自動の連符は生成しません。
-4. 120 BPMが初期設定です。16分音符への同期で拍に沿って演奏し、ビートは任意に開始・停止できます。同期を切れば発音を待たせません。
-5. 右A／左←で手ごとの状態をリセット、右B／左↓でミュート、右X/Y／左↑/→でオクターブ制御します。画面の6つのボタンでも各フレーズを試せます。
+- **50種類**：丸、弧、直線、ジグザグ、タップの5形状、それぞれ速度2段階（ゆっくり・速い）と強度5段階。固定の音列・リズムが割り当てられ、同じ特徴なら同じ番号を選びます。左手はベース＋打音、右手はシンセ・メロディ。一部の強いリフにはハーモニーのスタブが加わり、リードにはテンポ同期の軽いフィルター付きエコーがかかります。すべて同じマイナーペンタトニックを使用。
+- 曲の終了待ちはありません。連続した丸は周回ごと、続けたジグザグは複数の切り返しごとに新しいリフを生成。短いタップは短い静止を検出して再発音します。既存のリフは最後まで鳴り、通常の重ね打ちでは打ち切りません。極端な連打で同じ手に10個以上が重なる場合のみ最古の未発音部分を減らす保護上限があります。
+- 左右の特徴軌跡を表示し、選択番号、速度、強さ、実際の音名、認識時間、回転量、反転回数、重なり数、直近の認識履歴を表示します。50ボタンのバンクは選ばれたパターンを左右の色で強調し、クリックで試聴できます。バンクの形を選択して数字キー1〜0を押しても重ね打ちできます（Shiftで反対の手）。
+- 120 BPMが初期値。16分音符への同期をオフにすると認識後すぐに発音します。ビートは任意に開始・停止。
+- 右A／左←で手ごとの状態をリセット、右B／左↓でミュート、右X/Y／左↑/→でオクターブ制御します。両手でも片手でも動作します。
 
 ### 実装
 
-左右独立のストローク検出器で、重力成分を除いた加速度とバイアス補正した角速度の3次元方向時系列を評価します。一貫した回転（累積回転角と回転軸の整合性）は丸、複数の反転はジグザグ、それ以外は直線として分類します。最大2秒の観測窓を用い、丸が十分に回転した場合、静止した場合、または時間上限で認識結果を返します。これはIMU信号のパターン認識であり、実際の手の位置や幾何学的な軌跡を直接測定するものではありません。短いモチーフは固定のスケール度数とシンコペーションから計算し、共通テンポ上の発音時刻をWeb Audioに少し先行してスケジューリングします。ベース、シンセ、キック、スネア、ハイハットはすべてリアルタイムで合成します。既存作品の音源・旋律は使用していません。
+重力成分を除いた加速度とバイアス補正した角速度の3次元ベクトルを左右独立に分析。一貫した回転は丸、部分的な滑らかな回転は弧、複数の急な反転はジグザグ、短い直線的な衝撃はタップ、それ以外は直線に分類します。特徴の終了や短い静止、観測上限で発音し、継続した丸・ジグザグは静止せずに再検出します。認識するまでに動きを観測する時間は必要ですが、フレーズ再生の終了とは独立しています。図形はIMU信号の特徴分類であって、絶対位置や実際の幾何学的な軌道を測定したものではありません。画面はセンサーの主成分に近い、エネルギーの大きな2軸の正規化投影です。実機での分類精度・速度閾値・強度閾値は調整の余地があります。音源・旋律はすべて独自のリアルタイム合成です。
 
 ## v0.6 — 自由演奏・フレーズ
 
@@ -47,7 +47,7 @@ Joy-Con 2を振って演奏する実験的なメロディ生成楽器。決め�
 
 おすすめ：ゆっくりした振りと素早い振りを組み合わせ、途中で静止したり、方向を切り替えたりしてください。音が多ければ最短発音間隔を長くします。方向は絶対的な音高に対応するのではなく、音高の内部状態を変化させます。
 
-## Instrument design v0.9 (自由演奏)
+## Instrument design v1.0 (自由演奏)
 
 - Joy-Con 2 (L/R)を同時にBluetooth LE接続。手ごとの生IMUストリームを約50 Hzの共通時刻でサンプリングする。片手でも動作し、一方を切断しても他方で演奏を続けられる。自由演奏では位置を推定しない。
 - 静止時の角速度バイアスを引き、加速度の低周波成分を重力の近似として除去。
@@ -79,7 +79,7 @@ The mapping is coupled, continuous before quantization, causal, and interpretabl
 npm test
 ```
 
-Node.js 18+; no npm install is required. Synthetic tests check silence at rest, deterministic replay, gesture inversion, amplitude effects, button edges/muting, packet parsing, calibration and interrupted input, including a resting second hand, opposed gestures, partial disconnect, and dual-input replay. A mocked Web Bluetooth/DOM integration test exercises simultaneous connection, independent calibration, recording and one-sided disconnection. Phrase-mode tests cover steady motion, onset/reversal, accent, minimum spacing, rest/mute, deterministic replay, and backward compatibility for version 2 recordings. Groove-mode tests cover whole-gesture circles, lines and reversals, silence during steady motion and rest, fixed motif shapes, rhythmic synchronization, shared scale, and independent hands. Physical latency, gesture classification and musical feel remain to be tested.
+Node.js 18+; no npm install is required. Synthetic tests check silence at rest, deterministic replay, gesture inversion, amplitude effects, button edges/muting, packet parsing, calibration and interrupted input, including a resting second hand, opposed gestures, partial disconnect, and dual-input replay. A mocked Web Bluetooth/DOM integration test exercises simultaneous connection, independent calibration, recording and one-sided disconnection. Phrase-mode tests cover steady motion, onset/reversal, accent, minimum spacing, rest/mute, deterministic replay, and backward compatibility for version 2 recordings. Groove-mode tests cover whole-gesture circles, arcs, lines, taps and reversals, streaming retriggering, 50 distinct riffs, feature visualization, silence during steady motion and rest, fixed motif shapes, rhythmic synchronization, shared scale, and independent hands. Physical latency, gesture classification and musical feel remain to be tested.
 
 ### Known limitations / next experiments
 
