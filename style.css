@@ -14,3 +14,8 @@ main{max-width:1130px;margin:auto;padding:32px 24px 20px}header{display:flex;ali
 .handTrace{height:75px;margin-top:12px}.handCard .sensorAxes{font-size:11px;min-height:35px;overflow-wrap:anywhere}.handCard .small{font-size:11px}.recordingPanel{grid-column:1/-1}
 @media(max-width:640px){.handGrid{grid-template-columns:1fr}.connection .sectionhead{flex-wrap:wrap}}
 [hidden]{display:none!important}
+[hidden]{display:none!important}.pageNav{display:flex;gap:8px;margin-bottom:16px}.pageNav button[aria-current="page"]{background:var(--teal);color:#122b28;border-color:transparent;font-weight:700}
+.stringsLayout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:16px}.stringsLayout .config button{margin-bottom:8px}#stringCanvas{height:330px;touch-action:none;cursor:crosshair}#stringStatus{min-height:42px;margin-bottom:0}
+@media(max-width:800px){.stringsLayout{grid-template-columns:1fr}#stringCanvas{height:280px}}
+
+.config .stringCheck{justify-content:flex-start}.config .stringCheck input{width:auto}

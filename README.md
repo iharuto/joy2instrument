@@ -22,20 +22,34 @@ Joy-Con 2を振って演奏する実験的なメロディ生成楽器。決め�
 
 ハードウェアなしでもデモを開始してパッドをドラッグできます。音声を有効化してください。
 
+## v0.7 — Page 2: 空間弦楽器
+
+左Joy-Conの画面接続側から右へ平行な弦を伸ばし、右Joy-Conで弾く試験的な空中楽器。カメラ・マイク・外部センサーは使わない。ページ1の従来の発音方式を初期設定に戻した（フレーズ方式も選べる）。
+
+1. 左右を接続し、音声を有効化。ページ2を開く。
+2. 両手を同じ向きに持ち、右手を左の接続面から約12cm右に置いて静止する。「位置をリセット・校正」を押す。左←／右Aでも校正できる。
+3. ハープは、右手を上下に動かし水平な仮想弦を横切る。弦ごとの音高は固定され、一度の速い動きで複数弦を弾ける。
+4. バイオリンは、右手を各弦に沿って左右に動かす。弦の位置で基音、左手からの距離で音高、移動速度で音量と音色が変化する。止めると音が消える。左↓／右Bでミュート。
+5. 方向が逆なら左右・上下反転を試す。弦の間隔も調整できる。Joy-Conなしでは「マウスデモ」を選びドラッグする。
+
+### 位置入力の重要な制約
+
+Joy-Con 2には左右間の絶対距離を測定するセンサーがない。[任天堂の仕様](https://www.nintendo.com/jp/hardware/switch2/specs/index.html)にある加速度、ジャイロ、マウスセンサーのうち、この版では加速度とジャイロだけを使う。左右それぞれの姿勢基準をジャイロで更新し、重力を除いた加速度を積分して、減衰つき速度と位置を推定。左右の推定変位の差を弦の座標に用いる。静止判定で速度をゼロにするが、位置の誤差は蓄積する。表示のcmは校正した初期距離を基準にした近似であり、実測ではない。左右を同じ向きに保持した短い動作向けであり、左手の回転に弦が完全追従するものではない。位置がずれたら校正する。物理的な精度は未検証。
+
 ## v0.6 — 自由演奏・フレーズ
 
-音高の連続力学モデルはそのままに、発音タイミングを変更しました。ページ2の方向別練習は削除しています。
+音高の連続力学モデルはそのままに、発音タイミングを変更しました。以前の方向別練習は削除しています。
 
-- **フレーズ（初期設定）**：振り始め、符号付き方向の反転、運動エネルギーの谷からの大きな上昇、または別の音高が約140 ms安定したときに発音。一定の運動・音高のままでは同じ音を連打しません。
+- **フレーズ（選択可能）**：振り始め、符号付き方向の反転、運動エネルギーの谷からの大きな上昇、または別の音高が約140 ms安定したときに発音。一定の運動・音高のままでは同じ音を連打しません。
 - 音は運動の強さに応じて約0.60–1.45秒の余韻を持ち、次の音が鳴ると短いフェードで切り替わります。止まれば新規発音を停止し、余韻が消えます。
 - 最短発音間隔の初期値は0.46秒。0.25–1.0秒で調整できます。間隔は発音可能になるまでの下限であり、発音の周期ではありません。
-- **等間隔（従来）**：従来の運動エネルギー依存の位相積分による発音方式。比較のため選べます。
+- **等間隔（初期設定）**：従来の運動エネルギー依存の位相積分による発音方式。比較のため選べます。
 
 おすすめ：ゆっくりした振りと素早い振りを組み合わせ、途中で静止したり、方向を切り替えたりしてください。音が多ければ最短発音間隔を長くします。方向は絶対的な音高に対応するのではなく、音高の内部状態を変化させます。
 
-## Instrument design v0.6 (自由演奏)
+## Instrument design v0.7 (自由演奏)
 
-- Joy-Con 2 (L/R)を同時にBluetooth LE接続。手ごとの生IMUストリームを約50 Hzの共通時刻でサンプリングする。片手でも動作し、一方を切断しても他方で演奏を続けられる。絶対位置は推定しない。
+- Joy-Con 2 (L/R)を同時にBluetooth LE接続。手ごとの生IMUストリームを約50 Hzの共通時刻でサンプリングする。片手でも動作し、一方を切断しても他方で演奏を続けられる。自由演奏では位置を推定しない。
 - 静止時の角速度バイアスを引き、加速度の低周波成分を重力の近似として除去。
 - 手ごとに運動ベクトルを符号付き drive と無符号 energy に縮約。両手をひとつの力学系に結合する: direction = clip(dL + dR, -1, 1), power = 1 - (1-pL)(1-pR)。一方が静止しても他方の入力を弱めず、逆方向の入力は方向を相殺しても運動エネルギーを残す。250ms以上古い入力は除外。
 - 音高を表す連続内部状態 p とその速度 v を、減衰付きの力学系で逐次更新:
@@ -65,7 +79,7 @@ The mapping is coupled, continuous before quantization, causal, and interpretabl
 npm test
 ```
 
-Node.js 18+; no npm install is required. Synthetic tests check silence at rest, deterministic replay, gesture inversion, amplitude effects, button edges/muting, packet parsing, calibration and interrupted input, including a resting second hand, opposed gestures, partial disconnect, and dual-input replay. A mocked Web Bluetooth/DOM integration test exercises simultaneous connection, independent calibration, recording and one-sided disconnection. Phrase-mode tests cover steady motion, onset/reversal, accent, minimum spacing, rest/mute, deterministic replay, and backward compatibility for version 2 recordings. Physical latency and musical feel remain to be tested.
+Node.js 18+; no npm install is required. Synthetic tests check silence at rest, deterministic replay, gesture inversion, amplitude effects, button edges/muting, packet parsing, calibration and interrupted input, including a resting second hand, opposed gestures, partial disconnect, and dual-input replay. A mocked Web Bluetooth/DOM integration test exercises simultaneous connection, independent calibration, recording and one-sided disconnection. Phrase-mode tests cover steady motion, onset/reversal, accent, minimum spacing, rest/mute, deterministic replay, and backward compatibility for version 2 recordings. String-mode tests cover geometric string crossing, silence, continuous bowing, relative IMU movement and calibration. Physical latency, position accuracy, and musical feel remain to be tested.
 
 ### Known limitations / next experiments
 
@@ -80,6 +94,7 @@ Node.js 18+; no npm install is required. Synthetic tests check silence at rest, 
 - index.html / style.css / app.js — interface, calibration, trace and recording
 - joycon.js — BLE transport and packet decoder
 - engine.js — deterministic dynamics
+- strings.js / string-ui.js — virtual string geometry, relative IMU estimator, and page 2
 - audio.js — realtime oscillator-based sound synthesis
 - tests/ — offline engine and mocked dual-connection tests
 

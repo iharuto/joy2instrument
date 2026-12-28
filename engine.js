@@ -21,7 +21,7 @@ export function degreeToMidi(degree,root,scale) {
 }
 export class GestureEngine {
   constructor(config={}) {
-    this.config = {root:60,scale:'pentatonic',sensitivity:1,axis:'mixed',articulation:'phrase',minGap:0.46,...config};
+    this.config = {root:60,scale:'pentatonic',sensitivity:1,axis:'mixed',articulation:'pulse',minGap:0.46,...config};
     this.reset();
   }
   reset(calibration=neutral) {

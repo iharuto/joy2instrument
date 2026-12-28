@@ -5,6 +5,7 @@
 <body>
 <main>
 <header><div><h1>Joy2 Instrument</h1><p>身体運動を、連続的なメロディへ。</p></div><span id="status" role="status">未接続</span></header>
+<nav class="pageNav" aria-label="演奏ページ"><button id="pageFree" aria-current="page">1 · 自由演奏</button><button id="pageStrings">2 · 弦楽器</button></nav>
 <section class="panel connection">
   <div class="sectionhead"><div><h2>演奏を始める</h2><p>各Joy-Con 2のSYNCボタンを長押しし、左右それぞれ接続してください。</p></div><button id="audio" class="primary">音声を有効化</button></div>
   <div class="handGrid">
@@ -25,14 +26,14 @@
 </section>
 <div class="layout" id="performancePage">
   <section class="panel performance">
-    <div class="sectionhead"><div><h2>メロディ</h2><p>振り始め、方向転換、アクセントで発音。音を伸ばし、間を楽しむ。</p></div><div id="note" class="note">—</div></div>
+    <div class="sectionhead"><div><h2>メロディ</h2><p>連続ピッチ状態と発音された音符</p></div><div id="note" class="note">—</div></div>
     <canvas id="roll" aria-label="直近8秒のピアノロール"></canvas>
     <div class="legend"><span><i class="teal"></i>音符</span><span><i class="violet"></i>連続状態</span><span>直近8秒</span></div>
-    <div class="meters"><div><span>運動エネルギー</span><progress id="energy" max="1" value="0"></progress></div><div><span>方向性</span><progress id="drive" max="2" value="1"></progress></div><div><span id="phaseLabel">発音準備</span><progress id="phase" max="1" value="0"></progress></div></div>
+    <div class="meters"><div><span>運動エネルギー</span><progress id="energy" max="1" value="0"></progress></div><div><span>方向性</span><progress id="drive" max="2" value="1"></progress></div><div><span id="phaseLabel">発音位相</span><progress id="phase" max="1" value="0"></progress></div></div>
   </section>
   <section class="panel config">
     <h2>生成モデル</h2>
-    <label>発音方式<select id="articulation"><option value="phrase" selected>フレーズ（自然な間）</option><option value="pulse">等間隔（従来）</option></select></label>
+    <label>発音方式<select id="articulation"><option value="pulse" selected>等間隔（従来）</option><option value="phrase">フレーズ（自然な間）</option></select></label>
     <label>最短発音間隔 <output id="minGapValue">0.46 秒</output><input id="minGap" type="range" min=".25" max="1.0" step=".01" value=".46"></label>
     <p class="small">フレーズでは間隔を長くすると音数が減ります。一定時間ごとの自動発音ではありません。</p>
     <label>スケール<select id="scale"><option value="pentatonic">Major pentatonic</option><option value="major">Major</option><option value="minor">Natural minor</option><option value="dorian">Dorian</option><option value="chromatic">Chromatic</option></select></label>
@@ -52,6 +53,27 @@
   </section>
   <section class="panel demoSection"><div><h2>Joy-Conなしで試す</h2><p>パッドをドラッグすると仮想モーションを入力できます。実機を切断してからお試しください。</p><button id="demo">デモ開始</button></div><div id="pad" tabindex="0" aria-label="仮想モーション入力パッド"><span>押して振る / drag</span><i id="cursor"></i></div></section>
 </div>
-<footer>v0.6 · Web Bluetooth + Web Audio · <a href="https://github.com/iharuto/joy2instrument">GitHub</a></footer>
+<section id="stringsPage" hidden>
+  <div class="stringsLayout">
+    <section class="panel">
+      <div class="sectionhead"><div><h2>空間弦楽器</h2><p>左手の側面から伸びる弦を、右手で弾く。</p></div><div class="note" id="stringNote">—</div></div>
+      <canvas id="stringCanvas" aria-label="左手から右へ伸びた弦と右手の位置"></canvas>
+      <div class="legend"><span><i class="teal"></i>仮想弦</span><span><i class="violet"></i>右手</span><span id="stringDistance">距離 —</span></div>
+      <p id="stringStatus" aria-live="polite">両手を接続して位置を校正するか、マウスデモをお試しください。</p>
+    </section>
+    <section class="panel config">
+      <h2>弦の設定</h2>
+      <label>楽器<select id="stringMode"><option value="harp">ハープ</option><option value="violin">バイオリン</option></select></label>
+      <label>位置入力<select id="stringInput"><option value="imu">Joy-Con（相対位置の推定）</option><option value="demo">マウスデモ</option></select></label>
+      <label>弦の間隔 <output id="stringSpacingValue">0.30</output><input id="stringSpacing" type="range" min=".20" max=".48" step=".01" value=".30"></label>
+      <div class="buttons"><button id="stringCenter">位置をリセット・校正</button></div>
+      <label class="stringCheck"><input id="stringFlipX" type="checkbox"> 左右方向を反転</label>
+      <label class="stringCheck"><input id="stringFlipY" type="checkbox"> 上下方向を反転</label>
+      <p id="stringHelp" class="small">両手を同じ向きに持ち、右手を左手の約12cm右に置いて静止し、位置を校正してください。</p>
+      <p class="small">ハープ：弦を上下に横切ると発音。バイオリン：弦に沿って動かすと持続音が出て、距離に応じ音高が変わります。右A／左←を押すと位置を再校正。B／左↓でミュート。</p>
+    </section>
+  </div>
+</section>
+<footer>v0.7 · Web Bluetooth + Web Audio · <a href="https://github.com/iharuto/joy2instrument">GitHub</a></footer>
 </main><script type="module" src="app.js"></script>
 </body></html>

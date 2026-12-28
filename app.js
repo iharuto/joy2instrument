@@ -1,8 +1,10 @@
 import {JoyCon} from './joycon.js';
 import {GestureEngine,meanCalibration,clamp,degreeToMidi,SCALES,replay} from './engine.js';
 import {InstrumentAudio} from './audio.js';
+import {createStringUI} from './string-ui.js';
 const $=id=>document.getElementById(id);
 const engine=new GestureEngine(), audio=new InstrumentAudio();
+let page='free';
 const configIds=['root','scale','sensitivity','axis','articulation','minGap'];
 const readConfig=()=>({root:+$('root').value,scale:$('scale').value,sensitivity:+$('sensitivity').value,axis:$('axis').value,articulation:$('articulation').value,minGap:+$('minGap').value});
 const sides=['L','R'];
@@ -14,6 +16,16 @@ const neutral={gyro:[0,0,0],accel:[0,0,1]};
 let demo=false,drag=null,demoMotion=[0,0],notes=[],curve=[],recording=null,recordingNow=false,replaying=false,replayToken=0,recordStart=null,playhead=now(),replayTraces={L:[],R:[]};
 const say=t=>$('message').textContent=t;
 const messageError=e=>say(e?.message??String(e));
+const stringUI=createStringUI($,audio,now);
+function showPage(next){
+  if(recordingNow||replaying||page===next)return;
+  page=next;if(next==='strings'){demo=false;drag=null;demoMotion=[0,0];$('cursor').style.display='none';}
+  audio.silence();resetEngine();
+  $('performancePage').hidden=next!=='free';$('stringsPage').hidden=next!=='strings';
+  $('pageFree').setAttribute('aria-current',next==='free'?'page':'false');$('pageStrings').setAttribute('aria-current',next==='strings'?'page':'false');
+  stringUI.activate(next==='strings');refresh();
+}
+$('pageFree').onclick=()=>showPage('free');$('pageStrings').onclick=()=>showPage('strings');
 const connected=()=>sides.filter(s=>slots[s].controller);
 const ready=()=>sides.filter(s=>slots[s].state==='ready');
 const busy=()=>sides.some(s=>slots[s].state==='connecting');
@@ -23,6 +35,7 @@ const continuousMidi=e=>{const d=Math.floor(e.pitch),r=e.config.root+e.register,
 const noteLabel=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][n%12]+(Math.floor(n/12)-1);
 function refresh(){
   const locked=recordingNow||replaying;
+  $('pageStrings').disabled=locked;
   for(const side of sides){
     const s=slots[side];const stateText={idle:'未接続',connecting:'接続中…',waiting:'IMU受信待ち',calibrating:'1秒静止',ready:'演奏可能'};
     $('status'+side).textContent=stateText[s.state]??s.state;
@@ -87,6 +100,7 @@ function disconnect(side){
   if(replaying)cancelReplay();
   const old=slots[side].controller;slots[side]=newSlot();engine.removeHand(side);
   old?.disconnect();
+  if(page==='strings')stringUI.activate(true);
   if(!canPlay()){audio.silence();engine.reset(calibrations());}
   say(sideName(side)+'を切断しました。'+(ready().length?'もう片方で演奏できます。':''));
   refresh();
@@ -146,7 +160,7 @@ $('pad').onpointerup=endDrag;$('pad').onpointercancel=endDrag;$('pad').onlostpoi
 // Read both independent BLE streams on one clock: no doubled integration rate.
 // Drop a hand when its last report is over 250 ms old.
 setInterval(()=>{
-  if(replaying||!canPlay())return;
+  if(replaying||(!canPlay()&&page==='free'))return;
   const t=now(),hands={};
   if(demo){
     demoMotion=demoMotion.map(v=>v*0.78);const [x,y]=demoMotion;
@@ -157,7 +171,7 @@ setInterval(()=>{
       if(sample&&t-sample.t<0.25)hands[side]=sample;
     }
   }
-  consume({t,hands});
+  if(page==='strings')stringUI.frame(t,hands);else consume({t,hands});
 },20);
 function stopRecording(){recordingNow=false;$('record').textContent='記録開始';$('recordStatus').textContent=recording.samples.length+' frames / '+recording.notes.length+' notes';refresh();}
 $('record').onclick=()=>{
@@ -226,7 +240,7 @@ function drawTrace(side,t){
 }
 function updateMeters(s){$('energy').value=s.energy;$('drive').value=s.drive+1;$('phase').value=s.phase;}
 function render(){
-  const t=replaying?playhead:now();drawRoll(t);if(!replaying)updateMeters(engine.state);
+  const t=replaying?playhead:now();if(page==='free'){drawRoll(t);if(!replaying)updateMeters(engine.state);}else stringUI.draw(t);
   for(const side of sides){
     const s=slots[side],latest=replaying?replayTraces[side].at(-1):s.latest;
     drawTrace(side,t);

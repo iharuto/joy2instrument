@@ -26,7 +26,7 @@ test('left then right connection, independent calibration and partial disconnect
   assert.ok(!html.includes('practicePage'));
   assert.ok(html.indexOf('id="connectL"')<html.indexOf('id="connectR"'));
   const elements=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],{textContent:'',disabled:false,value:'',style:{},setAttribute(){}}]));
-  for(const [key,value] of Object.entries({root:'60',scale:'pentatonic',axis:'mixed',sensitivity:'1',timbre:'glass',volume:'.55',articulation:'phrase',minGap:'.46'}))elements[key].value=value;
+  for(const [key,value] of Object.entries({root:'60',scale:'pentatonic',axis:'mixed',sensitivity:'1',timbre:'glass',volume:'.55',articulation:'pulse',minGap:'.46',stringMode:'harp',stringInput:'imu',stringSpacing:'.30'}))elements[key].value=value;
   const devices={L:new Device(),R:new Device()};
   let clock=2000,frame;
   const names=['document','navigator','requestAnimationFrame','setInterval','performance'];
@@ -51,6 +51,14 @@ test('left then right connection, independent calibration and partial disconnect
     for(let i=0;i<80;i++){clock+=20;devices.L.input.report(2500);devices.R.input.report(2000);frame();}
     elements.record.onclick();
     assert.notEqual(elements.note.textContent,'—');assert.match(elements.recordStatus.textContent,/80 frames \/ [1-9][0-9]* notes/);
+    elements.pageStrings.onclick();
+    assert.equal(elements.stringsPage.hidden,false);
+    assert.equal(elements.performancePage.hidden,true);
+    assert.equal(devices.L.gatt.connected,true);
+    assert.equal(devices.R.gatt.connected,true);
+    for(let i=0;i<12;i++){clock+=20;devices.L.input.report();devices.R.input.report();frame();}
+    elements.stringCenter.onclick();assert.match(elements.stringStatus.textContent,/位置を校正しました/);
+    elements.pageFree.onclick();assert.equal(elements.performancePage.hidden,false);
     elements.disconnectL.onclick();
     assert.equal(elements.statusL.textContent,'未接続');
     assert.equal(elements.statusR.textContent,'演奏可能');
