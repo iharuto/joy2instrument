@@ -48,3 +48,29 @@ test('sensor interruption does not emit catch-up note bursts',()=>{
  const n=e.step({t:10,gyro:[4,0,0],accel:[1,0,1]});assert.ok(n===null||Number.isInteger(n.midi));
  assert.ok(e.phase>=0&&e.phase<1);
 });
+const dual=(left,right)=>left.map((sample,i)=>({t:sample.t,hands:{L:sample,R:right[i]}}));
+const dualRun=samples=>replay({config,calibration:{L:cal,R:cal},samples});
+test('adding a resting hand leaves note events unchanged',()=>{
+ const s=fixture(),r=fixture(1,0),a=run(s),b=dualRun(dual(s,r));
+ assert.equal(a.length,b.length);
+ for(let i=0;i<a.length;i++) {
+   assert.equal(a[i].midi,b[i].midi);
+   assert.ok(Math.abs(a[i].energy-b[i].energy)<1e-10);
+ }
+});
+test('equal opposed hands retain rhythmic energy but cancel directional drive',()=>{
+ const ns=dualRun(dual(fixture(1),fixture(-1)));
+ assert.ok(ns.length>8);
+ assert.ok(ns.every(n=>n.degree===0&&Math.abs(n.drive)<1e-10));
+});
+test('dual replay deterministic, stale or missing side does not prevent other hand',()=>{
+ const frames=dual(fixture(),fixture(1,.5)).map((s,i)=>i>=100?{...s,hands:{R:s.hands.R}}:s);
+ const ns=dualRun(frames);
+ assert.deepEqual(dualRun(frames),ns);
+ assert.ok(ns.some(n=>n.t>2.5));
+});
+test('dual mute and empty hand frame suppress events',()=>{
+ const s=dual(fixture(),fixture()).map(x=>({...x,hands:{...x.hands,R:{...x.hands.R,buttons:{mute:true}}}}));
+ assert.equal(dualRun(s).length,0);
+ assert.equal(dualRun(fixture().map(x=>({t:x.t,hands:{}}))).length,0);
+});

@@ -6,13 +6,22 @@
 <main>
 <header><div><h1>Joy2 Instrument</h1><p>身体運動を、連続的なメロディへ。</p></div><span id="status" role="status">未接続</span></header>
 <section class="panel connection">
-  <div><h2>演奏を始める</h2><p>Joy-Con 2を取り外し、SYNCボタンを長押しして接続。Chrome / Edgeを使用してください。</p></div>
-  <div class="buttons">
-    <button id="connectR" class="primary">右 Joy-Con 2</button><button id="connectL">左 Joy-Con 2</button>
-    <button id="disconnect" disabled>切断</button><button id="audio">音声を有効化</button>
-    <button id="calibrate" disabled>静止キャリブレーション</button>
+  <div class="sectionhead"><div><h2>演奏を始める</h2><p>各Joy-Con 2のSYNCボタンを長押しし、左右それぞれ接続してください。</p></div><button id="audio" class="primary">音声を有効化</button></div>
+  <div class="handGrid">
+    <section class="handCard leftHand" aria-label="左手のJoy-Con 2">
+      <div class="handHeader"><div class="handIdentity"><span class="sideLetter">L</span><div><h3>左手</h3><span>Joy-Con 2 (L)</span></div></div><span id="statusL" class="handStatus" aria-live="polite">未接続</span></div>
+      <div class="buttons"><button id="connectL" class="connectButton">左を接続</button><button id="disconnectL" disabled>切断</button><button id="calibrateL" disabled>再校正</button></div>
+      <canvas id="traceL" class="handTrace" aria-label="左手の三軸角速度"></canvas>
+      <div class="sensorAxes" id="axesL">—</div><p class="small" id="rawL">IMU: —</p>
+    </section>
+    <section class="handCard rightHand" aria-label="右手のJoy-Con 2">
+      <div class="handHeader"><div class="handIdentity"><span class="sideLetter">R</span><div><h3>右手</h3><span>Joy-Con 2 (R)</span></div></div><span id="statusR" class="handStatus" aria-live="polite">未接続</span></div>
+      <div class="buttons"><button id="connectR" class="connectButton">右を接続</button><button id="disconnectR" disabled>切断</button><button id="calibrateR" disabled>再校正</button></div>
+      <canvas id="traceR" class="handTrace" aria-label="右手の三軸角速度"></canvas>
+      <div class="sensorAxes" id="axesR">—</div><p class="small" id="rawR">IMU: —</p>
+    </section>
   </div>
-  <p id="message" aria-live="polite">接続後、1秒間コントローラーを静止してください。</p>
+  <p id="message" aria-live="polite">接続した手を1秒間静止してください。片手でも両手でも演奏できます。</p>
 </section>
 <div class="layout">
   <section class="panel performance">
@@ -31,21 +40,15 @@
     <label>音量<input id="volume" type="range" min="0" max=".8" step=".01" value=".55"></label>
     <button id="reset">内部状態をリセット</button>
   </section>
-  <section class="panel">
-    <div class="sectionhead"><div><h2>モーション入力</h2><p>角速度 (rad/s)・加速度 (g)</p></div><span id="rate" class="mono">— Hz</span></div>
-    <canvas id="trace" aria-label="直近3秒の三軸角速度"></canvas>
-    <div class="sensorAxes" id="axes">—</div>
-    <p class="small" id="raw">IMU packet: —</p>
-  </section>
-  <section class="panel">
+  <section class="panel recordingPanel">
     <h2>演奏の再現性</h2><p>運動を記録し、同じ初期状態から同じ生成規則で再演する。</p>
     <div class="buttons"><button id="record" disabled>記録開始</button><button id="replay" disabled>再演</button><button id="export" disabled>JSON保存</button></div>
     <p id="recordStatus" aria-live="polite">記録はまだありません。</p>
     <h3>Joy-Conの操作</h3>
-    <table><tr><th>右側</th><th>左側</th><th>機能</th></tr><tr><td>A</td><td>←</td><td>内部状態リセット</td></tr><tr><td>B</td><td>↓</td><td>押している間ミュート</td></tr><tr><td>X</td><td>↑</td><td>オクターブ +1</td></tr><tr><td>Y</td><td>→</td><td>オクターブ −1</td></tr></table>
+    <table><tr><th>左側</th><th>右側</th><th>機能</th></tr><tr><td>←</td><td>A</td><td>内部状態リセット</td></tr><tr><td>↓</td><td>B</td><td>押している間ミュート</td></tr><tr><td>↑</td><td>X</td><td>オクターブ +1</td></tr><tr><td>→</td><td>Y</td><td>オクターブ −1</td></tr></table>
   </section>
   <section class="panel demoSection"><div><h2>Joy-Conなしで試す</h2><p>パッドをドラッグすると仮想モーションを入力できます。実機を切断してからお試しください。</p><button id="demo">デモ開始</button></div><div id="pad" tabindex="0" aria-label="仮想モーション入力パッド"><span>押して振る / drag</span><i id="cursor"></i></div></section>
 </div>
-<footer>v0.1 · Web Bluetooth + Web Audio · <a href="https://github.com/iharuto/joy2instrument">GitHub</a></footer>
+<footer>v0.2 · Web Bluetooth + Web Audio · <a href="https://github.com/iharuto/joy2instrument">GitHub</a></footer>
 </main><script type="module" src="app.js"></script>
 </body></html>

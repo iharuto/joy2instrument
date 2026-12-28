@@ -14,19 +14,19 @@ Joy-Con 2を振って演奏する実験的なメロディ生成楽器。決め�
    ```
 
 3. **Google Chrome** で http://localhost:8000/ を開く（SafariではWeb Bluetoothが使えません）。
-4. 「音声を有効化」を押し、右または左Joy-Con 2を選択。コントローラーの側面のSYNCボタンを長押しし、デバイスを選ぶ。
-5. 最初のIMU受信後、約1秒静止する。動いた場合は「静止キャリブレーション」でやり直せます。
+4. 「音声を有効化」を押し、左のカードから左Joy-Con 2、右のカードから右Joy-Con 2をそれぞれ選択（どちらからでも接続可能）。コントローラーの側面のSYNCボタンを長押しし、デバイスを選ぶ。
+5. 各コントローラーの最初のIMU受信後、約1秒静止する。動いた場合は各カードの「再校正」でやり直せます。
 6. ゆっくり振り、画面の角速度・加速度・音域・エネルギーを観察する。混合軸が使いにくい場合は方向軸 X/Y/Z を試す。
 
 依存パッケージやSwitch本体でのソフト実行は不要。Chrome/EdgeのWeb Bluetooth対応環境とBluetooth許可が必要です。公開する場合は、GitHub PagesのSettings→Pagesで main ブランチの / (root) を選ぶとHTTPSの静的アプリとしてホストできます（この設定は自動変更していません）。
 
 ハードウェアなしでもデモを開始してパッドをドラッグできます。音声を有効化してください。
 
-## Instrument design v0.1
+## Instrument design v0.2
 
-- 3軸角速度と3軸加速度をBluetooth LEで受信。絶対位置は推定しない。
+- Joy-Con 2 (L/R)を同時にBluetooth LE接続。手ごとの生IMUストリームを約50 Hzの共通時刻でサンプリングする。片手でも動作し、一方を切断しても他方で演奏を続けられる。絶対位置は推定しない。
 - 静止時の角速度バイアスを引き、加速度の低周波成分を重力の近似として除去。
-- 運動ベクトルを方向のある drive と運動の大きさ energy に平滑化して縮約。
+- 手ごとに運動ベクトルを符号付き drive と無符号 energy に縮約。両手をひとつの力学系に結合する: direction = clip(dL + dR, -1, 1), power = 1 - (1-pL)(1-pR)。一方が静止しても他方の入力を弱めず、逆方向の入力は方向を相殺しても運動エネルギーを残す。250ms以上古い入力は除外。
 - 音高を表す連続内部状態 p とその速度 v を、減衰付きの力学系で逐次更新:
   - dv/dt = 18 drive (0.35 + energy) − 4.8 v − 0.55 p
   - dp/dt = 6 v
@@ -35,14 +35,14 @@ Joy-Con 2を振って演奏する実験的なメロディ生成楽器。決め�
 - 休止時は新しい音を発音しない。画面に運動・音符・内部状態を表示。
 - 記録開始時は状態をリセットし、センサー入力と結果を保存。「再演」で同じ初期条件から再計算・再生し、音符列を照合。JSON保存で後の解析に使える。
 
-### Buttons (one controller at a time)
+### Buttons (either or both controllers)
 
-| Right | Left | Action |
+| Left | Right | Action |
 |---|---|---|
-| A | Left arrow | Reset internal state |
-| B (hold) | Down arrow (hold) | Mute |
-| X | Up arrow | Raise octave |
-| Y | Right arrow | Lower octave |
+| Left arrow | A | Reset internal state |
+| Down arrow (hold) | B (hold) | Mute |
+| Up arrow | X | Raise octave |
+| Right arrow | Y | Lower octave |
 
 ### Why this model?
 
@@ -54,12 +54,12 @@ The mapping is coupled, continuous before quantization, causal, and interpretabl
 npm test
 ```
 
-Node.js 18+; no npm install is required. Synthetic tests check silence at rest, deterministic replay, gesture inversion, motion-amplitude effects, button edges/muting, packet parsing, calibration and interrupted input. Physical hardware and audio/latency tuning remain to be tested.
+Node.js 18+; no npm install is required. Synthetic tests check silence at rest, deterministic replay, gesture inversion, amplitude effects, button edges/muting, packet parsing, calibration and interrupted input, including a resting second hand, opposed gestures, partial disconnect, and dual-input replay. A mocked Web Bluetooth/DOM integration test exercises simultaneous connection, independent calibration, recording and one-sided disconnection. Physical dual-controller latency and browser/audio behavior remain to be tested.
 
 ### Known limitations / next experiments
 
 - The BLE protocol is reverse-engineered and experimental. The initialization uses only fixed commands from the linked demo, never flash writes, firmware changes, or arbitrary controller commands. The gyro gain and physical axes may need calibration against real hardware/firmware.
-- The code supports *one* Joy-Con 2 at a time. Two-handed mappings, haptics and MIDI output are future work.
+- Two-hand fusion currently uses native sensor axes and a symmetric rule; left/right mirror transforms, more advanced mapping, haptics and MIDI output are future work.
 - Actual BLE notification rate/latency depends on macOS, browser and controller. If there are no IMU readings, close the original demo, disconnect/reconnect using SYNC (wait a few seconds), and check the reported packet length. Do not repeatedly reconnect rapidly.
 - A deterministic model does not guarantee generalization of perceived/played melodies. Measure motor-to-musical similarity, reproduction error, interpolation of gestures, and human prediction of unseen gestures.
 - The current model is a baseline with manually chosen parameters. It has no explicit phrase model, accompaniment or chord progression generator yet. Evaluate musicality separately from repeatability.
@@ -70,6 +70,6 @@ Node.js 18+; no npm install is required. Synthetic tests check silence at rest, 
 - joycon.js — BLE transport and packet decoder
 - engine.js — deterministic dynamics
 - audio.js — realtime oscillator-based sound synthesis
-- tests/engine.test.js — offline tests
+- tests/ — offline engine and mocked dual-connection tests
 
 See NOTICE.md for protocol references and third-party license.
