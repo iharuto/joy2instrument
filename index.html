@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joy2 Instrument</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main>
+<header><div><h1>Joy2 Instrument</h1><p>身体運動を、連続的なメロディへ。</p></div><span id="status" role="status">未接続</span></header>
+<section class="panel connection">
+  <div><h2>演奏を始める</h2><p>Joy-Con 2を取り外し、SYNCボタンを長押しして接続。Chrome / Edgeを使用してください。</p></div>
+  <div class="buttons">
+    <button id="connectR" class="primary">右 Joy-Con 2</button><button id="connectL">左 Joy-Con 2</button>
+    <button id="disconnect" disabled>切断</button><button id="audio">音声を有効化</button>
+    <button id="calibrate" disabled>静止キャリブレーション</button>
+  </div>
+  <p id="message" aria-live="polite">接続後、1秒間コントローラーを静止してください。</p>
+</section>
+<div class="layout">
+  <section class="panel performance">
+    <div class="sectionhead"><div><h2>メロディ</h2><p>連続ピッチ状態と発音された音符</p></div><div id="note" class="note">—</div></div>
+    <canvas id="roll" aria-label="直近8秒のピアノロール"></canvas>
+    <div class="legend"><span><i class="teal"></i>音符</span><span><i class="violet"></i>連続状態</span><span>直近8秒</span></div>
+    <div class="meters"><div><span>運動エネルギー</span><progress id="energy" max="1" value="0"></progress></div><div><span>方向性</span><progress id="drive" max="2" value="1"></progress></div><div><span>発音位相</span><progress id="phase" max="1" value="0"></progress></div></div>
+  </section>
+  <section class="panel config">
+    <h2>生成モデル</h2>
+    <label>スケール<select id="scale"><option value="pentatonic">Major pentatonic</option><option value="major">Major</option><option value="minor">Natural minor</option><option value="dorian">Dorian</option><option value="chromatic">Chromatic</option></select></label>
+    <label>基準音<select id="root"><option value="60">C</option><option value="62">D</option><option value="64">E</option><option value="65">F</option><option value="67">G</option><option value="69">A</option><option value="71">B</option></select></label>
+    <label>方向軸<select id="axis"><option value="mixed">Mixed (XYZ)</option><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select></label>
+    <label>感度 <output id="sensitivityValue">1.0</output><input id="sensitivity" type="range" min=".3" max="2.5" step=".1" value="1"></label>
+    <label>音色<select id="timbre"><option value="glass">Glass</option><option value="warm">Warm</option></select></label>
+    <label>音量<input id="volume" type="range" min="0" max=".8" step=".01" value=".55"></label>
+    <button id="reset">内部状態をリセット</button>
+  </section>
+  <section class="panel">
+    <div class="sectionhead"><div><h2>モーション入力</h2><p>角速度 (rad/s)・加速度 (g)</p></div><span id="rate" class="mono">— Hz</span></div>
+    <canvas id="trace" aria-label="直近3秒の三軸角速度"></canvas>
+    <div class="sensorAxes" id="axes">—</div>
+    <p class="small" id="raw">IMU packet: —</p>
+  </section>
+  <section class="panel">
+    <h2>演奏の再現性</h2><p>運動を記録し、同じ初期状態から同じ生成規則で再演する。</p>
+    <div class="buttons"><button id="record" disabled>記録開始</button><button id="replay" disabled>再演</button><button id="export" disabled>JSON保存</button></div>
+    <p id="recordStatus" aria-live="polite">記録はまだありません。</p>
+    <h3>Joy-Conの操作</h3>
+    <table><tr><th>右側</th><th>左側</th><th>機能</th></tr><tr><td>A</td><td>←</td><td>内部状態リセット</td></tr><tr><td>B</td><td>↓</td><td>押している間ミュート</td></tr><tr><td>X</td><td>↑</td><td>オクターブ +1</td></tr><tr><td>Y</td><td>→</td><td>オクターブ −1</td></tr></table>
+  </section>
+  <section class="panel demoSection"><div><h2>Joy-Conなしで試す</h2><p>パッドをドラッグすると仮想モーションを入力できます。実機を切断してからお試しください。</p><button id="demo">デモ開始</button></div><div id="pad" tabindex="0" aria-label="仮想モーション入力パッド"><span>押して振る / drag</span><i id="cursor"></i></div></section>
+</div>
+<footer>v0.1 · Web Bluetooth + Web Audio · <a href="https://github.com/iharuto/joy2instrument">GitHub</a></footer>
+</main><script type="module" src="app.js"></script>
+</body></html>

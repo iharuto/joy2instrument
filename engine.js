@@ -1,0 +1,96 @@
+// Deterministic, stateful gesture-to-note model. No sample songs or random generator.
+export const SCALES = {
+  pentatonic:[0,2,4,7,9],
+  minor:[0,2,3,5,7,8,10],
+  major:[0,2,4,5,7,9,11],
+  dorian:[0,2,3,5,7,9,10],
+  chromatic:[0,1,2,3,4,5,6,7,8,9,10,11],
+};
+export const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+const norm = v => Math.hypot(...v);
+const dot = (a,b) => a.reduce((sum,x,i)=>sum+x*b[i],0);
+const lerp = (a,b,k) => a+(b-a)*k;
+const smooth = (dt,tau) => 1-Math.exp(-dt/tau);
+const axis = {x:[1,0,0],y:[0,1,0],z:[0,0,1],mixed:[0.82,0.48,0.31]};
+
+export function degreeToMidi(degree,root,scale) {
+  const n = scale.length;
+  return root + Math.floor(degree/n)*12 + scale[((degree%n)+n)%n];
+}
+export class GestureEngine {
+  constructor(config={}) {
+    this.config = {root:60,scale:'pentatonic',sensitivity:1,axis:'mixed',...config};
+    this.reset();
+  }
+  reset(calibration={gyro:[0,0,0],accel:[0,0,1]}) {
+    this.calibration = calibration;
+    this.gravity = [...calibration.accel]; this.gyro = [0,0,0];
+    this.energy = 0; this.drive = 0; this.pitch = 0; this.velocity = 0;
+    this.phase = 0; this.degree = 0; this.last = null;
+    this.register = 0; this.previousButtons = {};
+    this.active = false; this.lastMidi = null;
+  }
+  step(sample) {
+    if (![...sample.accel,...sample.gyro,sample.t].every(Number.isFinite)) return null;
+    const elapsed=this.last===null?0.02:sample.t-this.last;
+    if(elapsed<0) return null;
+    this.last=sample.t;
+    // Clamp long gaps: no burst of retroactive notes after connection interruptions.
+    const dt=clamp(elapsed,0,0.08);
+    const b=sample.buttons??{};
+    if(b.reset&&!this.previousButtons.reset) {
+      const cal=this.calibration; this.reset(cal); this.last=sample.t;
+    }
+    if(b.higher&&!this.previousButtons.higher) this.register=clamp(this.register+12,-24,24);
+    if(b.lower&&!this.previousButtons.lower) this.register=clamp(this.register-12,-24,24);
+    this.previousButtons={...b};
+    const corrected=sample.gyro.map((v,i)=>v-this.calibration.gyro[i]);
+    this.gyro=this.gyro.map((v,i)=>lerp(v,corrected[i],smooth(dt,0.055)));
+    this.gravity=this.gravity.map((v,i)=>lerp(v,sample.accel[i],smooth(dt,0.48)));
+    const linear=sample.accel.map((v,i)=>v-this.gravity[i]);
+    const a=axis[this.config.axis]??axis.mixed;
+    const s=this.config.sensitivity;
+    // Signed projection and unsigned energy are coupled. Similar vectors lead
+    // to similar state updates, rather than classified gestures selecting songs.
+    const power=clamp(s*(0.20*norm(this.gyro)+0.65*norm(linear))-0.055,0,1);
+    this.energy=lerp(this.energy,power,smooth(dt,0.12));
+    const directed=Math.tanh(s*(0.50*dot(this.gyro,a)+0.44*dot(linear,a)));
+    this.drive=lerp(this.drive,directed,smooth(dt,0.08));
+    // Damped, bounded continuous pitch state, driven by motion and energy.
+    this.velocity+=dt*(18*this.drive*(0.35+this.energy)-4.8*this.velocity-0.55*this.pitch);
+    this.pitch=clamp(this.pitch+dt*6*this.velocity,-13,13);
+    const scale=SCALES[this.config.scale]??SCALES.pentatonic;
+    // Hysteresis reduces boundary chatter; discretization is unavoidable for notes.
+    while(this.pitch>this.degree+0.64) this.degree++;
+    while(this.pitch<this.degree-0.64) this.degree--;
+    const degree=this.degree;
+    const midi=clamp(degreeToMidi(degree,this.config.root+this.register,scale),36,96);
+    // Schmitt trigger for movement; oscillator advances only while active.
+    const was=this.active;
+    this.active=!b.mute&&(this.active?this.energy>0.045:this.energy>0.085);
+    if(!this.active) {this.phase=0;return null;}
+    const rate=1.4+8.5*this.energy;
+    this.phase+=rate*dt;
+    if(!was||this.phase>=1){
+      this.phase=was?this.phase%1:0;
+      this.lastMidi=midi;
+      return {t:sample.t,midi,degree,velocity:clamp(0.22+0.62*this.energy+0.13*Math.abs(this.drive),0.1,0.97),
+        duration:clamp((0.65+0.25*(1-this.energy))/rate,0.055,0.45),
+        energy:this.energy,drive:this.drive};
+    }
+    return null;
+  }
+  get state(){return {pitch:this.pitch,energy:this.energy,drive:this.drive,phase:this.phase,
+    degree:this.degree,register:this.register,active:this.active,lastMidi:this.lastMidi};}
+}
+
+export function meanCalibration(samples) {
+  if(!samples.length) throw new Error('No calibration samples');
+  return Object.fromEntries(['gyro','accel'].map(k=>[k,[0,1,2].map(i=>
+    samples.reduce((sum,v)=>sum+v[k][i],0)/samples.length)]));
+}
+export function replay(recording){
+  const e=new GestureEngine(recording.config);
+  e.reset(recording.calibration);
+  return recording.samples.map(x=>e.step(x)).filter(Boolean);
+}
