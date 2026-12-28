@@ -42,3 +42,10 @@ main{max-width:1130px;margin:auto;padding:32px 24px 20px}header{display:flex;ali
 .lessonHand .directionDial{--hand:#76c9ff}.rightHand .directionDial{--hand:#ffae85}
 .manualPractice{margin:16px 0}.manualPractice .pitchKeys{max-width:550px}.lessonHand .connectButton{flex:1}
 .directionDial{aspect-ratio:1;max-width:225px}.directionDial .dialPlot{width:71%;height:71%}
+/* 180° right-half-plane dial. Origin is the middle of its vertical boundary. */
+.directionDial{aspect-ratio:1;max-width:250px}
+.directionDial .dialPlot{left:23%;bottom:9%;width:41%;height:82%;border-bottom:0;border-left:1px solid #647a88;background:radial-gradient(circle at 0 50%,#369e891c 0 99%,transparent 100%)}
+.directionDial .dialRay{bottom:50%}
+.directionDial .dialOrigin{bottom:calc(50% - 4px)}
+.directionDial .dialLabel{font-size:11px}
+.directionDial .silentHalf{position:absolute;left:0;top:50%;transform:translateY(-50%);text-align:center;font-size:11px;line-height:1.35;color:var(--muted)}

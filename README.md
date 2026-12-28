@@ -22,24 +22,24 @@ Joy-Con 2を振って演奏する実験的なメロディ生成楽器。決め�
 
 ハードウェアなしでもデモを開始してパッドをドラッグできます。音声を有効化してください。
 
-## Page 2 — きらきら星・方向で演奏 (v0.4)
+## Page 2 — きらきら星・方向で演奏 (v0.5)
 
 1. 音声を有効化し、左右のJoy-Conを接続。**2 · きらきら星**を開く（接続は維持）。
 2. 使いたい手の「真右を登録」を押し、同じ持ち方で、一度静止してから自分の右方向に短く振る。
 3. 手を戻して静止する。「真上を登録」を押し、真上に短く振る。左右それぞれ2方向を登録する。片手だけでも演奏できる。
-4. 右手・左手どちらでも、真右から真上の第一象限の direction を振って発音する。姿勢を傾けて保持するのではない。
+4. 右手・左手どちらでも、真下から真右を通って真上までの180°の方向 を振って発音する。姿勢を傾けて保持するのではない。
 
 | Direction | Degree |
 |---|---|
-| 0°（真右） | ド |
-| 15° | レ |
-| 30° | ミ |
-| 45° | ファ |
-| 60° | ソ |
-| 75° | ラ |
-| 90°（真上） | シ |
+| −90°（真下） | ド |
+| −60° | レ |
+| −30° | ミ |
+| 0°（真右） | ファ |
+| +30° | ソ |
+| +60° | ラ |
+| +90°（真上） | シ |
 
-第一象限外は発音しない（境界の±8°は計測誤差として許容）。同じ手の一振りは一音、静止してから次を振る。各手のダイヤルで測定角（最後の振り）と次の目標を確認できる。感度の数値を下げると小さい振りでも反応しやすい。
+左半平面（真左・左上・左下）は発音しない。真下・真上の境界は含む。同じ手の一振りは一音、静止してから次を振る。各手のダイヤルで測定角（最後の振り）と次の目標を確認できる。感度の数値を下げると小さい振りでも反応しやすい。
 
 - **きらきら星**: 正解なら譜面が進み、誤った方向では実際の音が鳴るが譜面は進まない。
 - **自由練習**: 採点せず、好きな方向へ振る。
@@ -48,7 +48,7 @@ Joy-Con 2を振って演奏する実験的なメロディ生成楽器。決め�
 
 ### Direction estimator
 
-Each hand gets an independent detector and two reference vectors. Over the first ~65 ms of a stroke, coherent signed impulse vectors combine gravity-subtracted acceleration (g) and angular velocity (0.18 × rad/s). The two calibrated normalized reference vectors define a 2D (possibly oblique) basis. Solve least squares coefficients x,y in that basis and use atan2(y,x) to quantize into seven 15° sectors. Outside-quadrant or poorly explained vectors are rejected, rather than clamped to C. Quiet re-arming suppresses repeated attacks; each hand can trigger an independent note. No physical position tracking is claimed. Similar hand grip and swing style to calibration work best; real hardware latency, classification accuracy, and thresholds need measurement.
+Each hand gets an independent detector and two reference vectors. Over the first ~65 ms of a stroke, coherent signed impulse vectors combine gravity-subtracted acceleration (g) and angular velocity (0.18 × rad/s). The two calibrated normalized reference vectors define a 2D (possibly oblique) basis. Solve least squares coefficients x,y in that basis and use atan2(y,x) to quantize into seven directions at 30° intervals over −90° to +90°. Leftward or poorly explained vectors are rejected, rather than clamped to C. Quiet re-arming suppresses repeated attacks; each hand can trigger an independent note. No physical position tracking is claimed. Similar hand grip and swing style to calibration work best; real hardware latency, classification accuracy, and thresholds need measurement.
 
 旋律: フランス民謡 “Ah vous dirai-je, Maman” (W. A. Mozart, K.265 theme, [Breitkopf & Härtel, 1878 edition](https://imslp.org/wiki/12_Variations_on_%27Ah%2C_vous_dirai-je_maman%27%2C_K.265%2F300e_(Mozart%2C_Wolfgang_Amadeus))). パブリックドメインの主題を装飾のない単旋律へ簡略化。現代の編曲・録音は使用しない。
 
@@ -99,7 +99,7 @@ Node.js 18+; no npm install is required. Synthetic tests check silence at rest, 
 - index.html / style.css / app.js — interface, calibration, trace and recording
 - joycon.js — BLE transport and packet decoder
 - engine.js — deterministic dynamics
-- lesson.js — public-domain practice melody, calibrated first-quadrant direction mapping and stroke detection
+- lesson.js — public-domain practice melody, calibrated right-half-plane direction mapping and stroke detection
 - audio.js — realtime oscillator-based sound synthesis
 - tests/ — offline engine and mocked dual-connection tests
 

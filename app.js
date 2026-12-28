@@ -1,7 +1,7 @@
 import {JoyCon} from './joycon.js';
 import {GestureEngine,meanCalibration,clamp,degreeToMidi,SCALES,replay} from './engine.js';
 import {InstrumentAudio} from './audio.js';
-import {DirectionMap,SwingDetector,Practice,NOTES,SCORE,MIDI} from './lesson.js';
+import {DirectionMap,SwingDetector,Practice,NOTES,SCORE,MIDI,DIRECTION_ANGLES} from './lesson.js';
 const $=id=>document.getElementById(id);
 const engine=new GestureEngine(), audio=new InstrumentAudio();
 const configIds=['root','scale','sensitivity','axis'];
@@ -247,20 +247,20 @@ function renderDial(side){
   const measured=d.last?.degree,angle=d.last?.angle;
   const key=[target,measured,angle===null?'':Math.round(angle??-999)].join(':');
   if(key===d.htmlKey)return;
-  d.htmlKey=key;let html='<div class="dialPlot"><i class="dialOrigin"></i>';
+  d.htmlKey=key;let html='<span class="silentHalf">左向き<br>無音</span><div class="dialPlot"><i class="dialOrigin"></i>';
   for(let i=0;i<7;i++){
-    const theta=i*15,r=theta*Math.PI/180,x=(Math.cos(r)*100).toFixed(2),y=(Math.sin(r)*100).toFixed(2);
+    const theta=DIRECTION_ANGLES[i],r=theta*Math.PI/180,x=(Math.cos(r)*100).toFixed(2),y=(50+Math.sin(r)*50).toFixed(2);
     html+='<i class="dialRay'+(i===target?' target':'')+'" style="--angle:'+(-theta)+'deg"></i>';
     html+='<span class="dialLabel'+(i===target?' target':'')+(i===measured?' measured':'')+'" style="--x:'+x+'%;--y:'+y+'%">'+NOTES[i]+'<small>'+theta+'°</small></span>';
   }
-  if(measured!==null&&measured!==undefined&&Number.isFinite(angle))html+='<i class="dialRay measured" style="--angle:'+(-clamp(angle,0,90))+'deg"></i>';
+  if(measured!==null&&measured!==undefined&&Number.isFinite(angle))html+='<i class="dialRay measured" style="--angle:'+(-clamp(angle,-90,90))+'deg"></i>';
   $('dial'+side).innerHTML=html+'</div>';
 }
 function renderLesson(){
   const e=lesson.expected;
   const free=$('lessonMode').value==='free';
   $('lessonProgress').textContent=free?'自由練習':(lesson.index-lesson.start)+' / '+(lesson.end-lesson.start);
-  $('scoreTarget').textContent=free?'自由練習':e?NOTES[e.degree]+' · '+e.degree*15+'° · '+e.beats+'拍':'クリア！';
+  $('scoreTarget').textContent=free?'自由練習':e?NOTES[e.degree]+' · '+DIRECTION_ANGLES[e.degree]+'° · '+e.beats+'拍':'クリア！';
   for(const side of sides){
     const d=directions[side],r=d.last;
     $('directionNote'+side).textContent=r?.degree!=null?NOTES[r.degree]:'—';
@@ -279,7 +279,7 @@ function renderLesson(){
       for(let i=j;i<j+7;i++){
         const n=SCORE[i],outside=i<lesson.start||i>=lesson.end,current=i===lesson.index&&!lesson.complete&&!free;
         const done=i>=lesson.start&&i<lesson.index&&i<lesson.end;
-        html+='<div class="scoreCell'+(outside?' outside':'')+(current?' current':'')+(done?' played':'')+'"'+(current?' aria-current="step"':'')+'><div class="pitchIcon" aria-hidden="true" style="--angle:'+(-n.degree*15)+'deg"></div><strong>'+NOTES[n.degree]+'</strong><span class="beat">'+n.degree*15+'°</span><span class="pulse">'+n.beats+'拍'+(done?' ✓':'')+'</span></div>';
+        html+='<div class="scoreCell'+(outside?' outside':'')+(current?' current':'')+(done?' played':'')+'"'+(current?' aria-current="step"':'')+'><div class="pitchIcon" aria-hidden="true" style="--angle:'+(-DIRECTION_ANGLES[n.degree])+'deg"></div><strong>'+NOTES[n.degree]+'</strong><span class="beat">'+DIRECTION_ANGLES[n.degree]+'°</span><span class="pulse">'+n.beats+'拍'+(done?' ✓':'')+'</span></div>';
       }
       html+='</div>';
     }
@@ -318,19 +318,19 @@ function attackLesson(degree,side){
   const mode=$('lessonMode').value,bpm=+$('lessonBpm').value||80,hand=side?sideName(side)+'手：':'';
   if(mode==='free'||lesson.complete){
     audio.play({midi:MIDI[degree],duration:60/bpm*0.85,velocity:0.7,energy:0.36},$('timbre').value);
-    feedback(hand+NOTES[degree]+'（'+degree*15+'°）');return;
+    feedback(hand+NOTES[degree]+'（'+DIRECTION_ANGLES[degree]+'°）');return;
   }
   const result=lesson.attack(degree,{assist:mode==='rhythm',bpm});
   if(!result)return;
   audio.play(result.note,$('timbre').value);
-  feedback(result.correct?(lesson.complete?'クリア！ 間違えた音: '+lesson.misses+'回。':hand+'正解：'+NOTES[result.selected]+'。次は '+NOTES[lesson.expected.degree]+'（'+lesson.expected.degree*15+'°）。'):hand+NOTES[result.selected]+' が鳴りました。'+NOTES[result.expected]+'（'+result.expected*15+'°）へ振ってください。');
+  feedback(result.correct?(lesson.complete?'クリア！ 間違えた音: '+lesson.misses+'回。':hand+'正解：'+NOTES[result.selected]+'。次は '+NOTES[lesson.expected.degree]+'（'+DIRECTION_ANGLES[lesson.expected.degree]+'°）。'):hand+NOTES[result.selected]+' が鳴りました。'+NOTES[result.expected]+'（'+DIRECTION_ANGLES[result.expected]+'°）へ振ってください。');
   renderLesson();
 }
 for(let i=0;i<7;i++)$('pitch'+i).onclick=()=>attackLesson(i,null);
 function resetLesson(){
   const phrase=Number($('lessonPhrase').value);lesson.reset(Number.isInteger(phrase)&&phrase>=0&&phrase<6?phrase:-1);
   for(const side of sides){directions[side].detector.reset(slots[side].calibration);directions[side].pending=null;}
-  audio.silence();feedback('最初の音 '+NOTES[lesson.expected.degree]+'（'+lesson.expected.degree*15+'°）から始めましょう。');renderLesson();
+  audio.silence();feedback('最初の音 '+NOTES[lesson.expected.degree]+'（'+DIRECTION_ANGLES[lesson.expected.degree]+'°）から始めましょう。');renderLesson();
 }
 $('lessonReset').onclick=resetLesson;$('lessonPhrase').onchange=resetLesson;
 $('lessonMode').onchange=()=>{feedback($('lessonMode').value==='rhythm'?'音高補助：有効な方向の振りで次の音が鳴ります。':$('lessonMode').value==='free'?'左右どちらでも、振り方向で好きな音を鳴らしてください。':'譜面に指定された方向へ振ってください。');renderLesson();};
@@ -348,7 +348,7 @@ function lessonFrame({t,hands}){
     if(d.pending){
       try{
         if(d.pending==='right'){d.map.setRight(result.vector);feedback(sideName(side)+'手：真右を登録しました。手を戻してから「真上を登録」を押してください。');}
-        else{d.map.setUp(result.vector);feedback(sideName(side)+'手：登録完了！0〜90°の方向で音を鳴らせます。');}
+        else{d.map.setUp(result.vector);feedback(sideName(side)+'手：登録完了！−90〜90°の方向で音を鳴らせます。');}
         d.pending=null;d.last=null;refresh();
       }catch(e){feedback(sideName(side)+'手：'+e.message);}
       continue;

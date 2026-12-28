@@ -3,6 +3,7 @@
 // Only the public-domain underlying melody is used, not a modern arrangement.
 export const NOTES=['ド','レ','ミ','ファ','ソ','ラ','シ'];
 export const MIDI=[60,62,64,65,67,69,71];
+export const DIRECTION_ANGLES=[-90,-60,-30,0,30,60,90];
 export const PHRASES=[
   [0,0,4,4,5,5,4],
   [3,3,2,2,1,1,0],
@@ -33,7 +34,7 @@ export class DirectionMap{
     if(Math.abs(dot(u,this.right))>0.78)throw new Error('真右と区別できません。静止した状態から真上へ振り直してください。');
     this.up=u;
   }
-  classify(v,tolerance=8){
+  classify(v){
     if(!this.calibrated)return {degree:null,reason:'未登録',angle:null};
     let u;try{u=unit(v);}catch{return {degree:null,reason:'動きが小さい',angle:null};}
     // Solve in an oblique basis so calibration rays are exactly 0 and 90°.
@@ -42,15 +43,16 @@ export class DirectionMap{
     const explained=Math.sqrt(Math.max(0,x*a+y*b));
     const angle=Math.atan2(y,x)*180/Math.PI;
     if(explained<0.50)return {degree:null,reason:'登録した平面から外れています',angle};
-    // Endpoints get a small noise tolerance; reverse/downward swings are silent.
-    if(angle< -tolerance||angle>90+tolerance)return {degree:null,reason:'第一象限の外',angle};
-    return {degree:clamp(Math.round(angle/15),0,6),angle,reason:null};
+    // Only the right half-plane is playable. The endpoints are inclusive;
+    // allow numerical roundoff, not leftward physical directions.
+    if(x< -1e-9)return {degree:null,reason:'左向き · 無音',angle};
+    return {degree:clamp(Math.round((angle+90)/30),0,6),angle,reason:null};
   }
 }
 
 // Detect the first coherent impulse of a swing, then require stillness before
 // re-arming. A return stroke is measured separately and rejected by the map
-// if it points outside the calibrated first quadrant.
+// if it points left of the calibrated vertical axis.
 export class SwingDetector{
   constructor(){this.reset();}
   reset(calibration=null){

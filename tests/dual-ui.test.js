@@ -68,12 +68,12 @@ test('left then right connection, independent calibration and partial disconnect
     elements.registerUpR.onclick();still();drive(7,0,0,90,.8);still();
     assert.match(elements.directionStateR.textContent,/登録済み/);
     // Both hands can independently strike C, then G in the shared score.
-    drive(7,0,.8);still();assert.equal(elements.lessonProgress.textContent,'1 / 42');assert.equal(elements.directionNoteL.textContent,'ド');
-    drive(7,0,0,0,.8);still();assert.equal(elements.lessonProgress.textContent,'2 / 42');assert.equal(elements.directionNoteR.textContent,'ド');
+    drive(7,-90,.8);still();assert.equal(elements.lessonProgress.textContent,'1 / 42');assert.equal(elements.directionNoteL.textContent,'ド');
+    drive(7,0,0,-90,.8);still();assert.equal(elements.lessonProgress.textContent,'2 / 42');assert.equal(elements.directionNoteR.textContent,'ド');
     drive(7,180,.8);still();assert.equal(elements.lessonProgress.textContent,'2 / 42');assert.equal(elements.directionNoteL.textContent,'—');
-    drive(7,60,.8);still();assert.equal(elements.lessonProgress.textContent,'3 / 42');assert.equal(elements.directionNoteL.textContent,'ソ');
-    drive(7,0,0,60,.8);still();assert.equal(elements.lessonProgress.textContent,'4 / 42');assert.equal(elements.directionNoteR.textContent,'ソ');
-    drive(7,0,0,75,.8);still();assert.equal(elements.lessonProgress.textContent,'5 / 42');assert.equal(elements.directionNoteR.textContent,'ラ');
+    drive(7,30,.8);still();assert.equal(elements.lessonProgress.textContent,'3 / 42');assert.equal(elements.directionNoteL.textContent,'ソ');
+    drive(7,0,0,30,.8);still();assert.equal(elements.lessonProgress.textContent,'4 / 42');assert.equal(elements.directionNoteR.textContent,'ソ');
+    drive(7,0,0,60,.8);still();assert.equal(elements.lessonProgress.textContent,'5 / 42');assert.equal(elements.directionNoteR.textContent,'ラ');
     elements.pageFree.onclick();
     assert.equal(elements.freePage.hidden,false);
     elements.disconnectL.onclick();
