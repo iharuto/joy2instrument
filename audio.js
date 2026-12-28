@@ -1,4 +1,4 @@
-// Live procedural synthesis: short, original notes driven by the player's motion.
+// Live procedural synthesis driven by the player's motion.
 export class InstrumentAudio {
   async start() {
     if(!this.ctx) {
@@ -13,11 +13,17 @@ export class InstrumentAudio {
   volume(v){if(this.master)this.master.gain.setTargetAtTime(v,this.ctx.currentTime,0.02);}
   play(note,timbre='glass') {
     if(!this.ctx||this.ctx.state!=='running')return;
+    if(note.articulation==='phrase')this.silence();
     const ctx=this.ctx,t=ctx.currentTime+0.003,f=440*2**((note.midi-69)/12);
     const duration=note.duration;
     const env=ctx.createGain();env.gain.setValueAtTime(0.0001,t);
     env.gain.exponentialRampToValueAtTime(Math.max(0.0001,note.velocity*0.23),t+0.012);
-    env.gain.exponentialRampToValueAtTime(0.0001,t+duration+0.065);
+    if(note.articulation==='phrase'){
+      const sustain=Math.max(0.0001,note.velocity*0.14);
+      env.gain.exponentialRampToValueAtTime(sustain,t+0.13);
+      env.gain.setValueAtTime(sustain,t+duration-0.15);
+      env.gain.exponentialRampToValueAtTime(0.0001,t+duration+0.065);
+    }else env.gain.exponentialRampToValueAtTime(0.0001,t+duration+0.065);
     const filter=ctx.createBiquadFilter();filter.type='lowpass';
     filter.frequency.value=timbre==='warm'?1200+1800*note.energy:3000+4500*note.energy;
     const oscillators=[ctx.createOscillator(),ctx.createOscillator()];

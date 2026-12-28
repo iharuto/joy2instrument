@@ -21,7 +21,7 @@ export function degreeToMidi(degree,root,scale) {
 }
 export class GestureEngine {
   constructor(config={}) {
-    this.config = {root:60,scale:'pentatonic',sensitivity:1,axis:'mixed',...config};
+    this.config = {root:60,scale:'pentatonic',sensitivity:1,axis:'mixed',articulation:'phrase',minGap:0.46,...config};
     this.reset();
   }
   reset(calibration=neutral) {
@@ -31,6 +31,9 @@ export class GestureEngine {
     this.phase = 0; this.degree = 0; this.last = null;
     this.register = 0; this.previousButtons = {};
     this.active = false; this.lastMidi = null;
+    this.attackAge=Infinity;this.stableMidi=null;this.stableAge=0;
+    this.peakEnergy=0;this.accentTrough=null;
+    this.strongDirection=0;this.pendingTurn=false;this.pendingStart=false;
   }
   setHandCalibration(side,calibration) {
     if(this.calibration.gyro) this.calibration={};
@@ -89,9 +92,10 @@ export class GestureEngine {
     while(this.pitch<this.degree-0.64) this.degree--;
     const degree=this.degree;
     const midi=clamp(degreeToMidi(degree,this.config.root+this.register,scale),36,96);
-    // Schmitt trigger for movement; oscillator advances only while active.
+    // Schmitt trigger for movement, shared by both articulation modes.
     const was=this.active;
     this.active=hands.length>0&&!b.mute&&(this.active?this.energy>0.045:this.energy>0.085);
+    if(this.config.articulation!=='pulse')return this.phraseAttack(sample.t,dt,was,midi,degree);
     if(!this.active) {this.phase=0;return null;}
     const rate=1.4+8.5*this.energy;
     this.phase+=rate*dt;
@@ -104,6 +108,42 @@ export class GestureEngine {
     }
     return null;
   }
+  phraseAttack(t,dt,was,midi,degree){
+    const gap=clamp(this.config.minGap||0.46,0.25,1);
+    this.attackAge+=dt;
+    // This meter indicates readiness, not an oscillator that generates notes.
+    this.phase=Math.min(1,this.attackAge/gap);
+    if(!this.active){
+      this.pendingStart=false;this.pendingTurn=false;this.strongDirection=0;
+      this.peakEnergy=0;this.accentTrough=null;this.stableMidi=null;this.stableAge=0;
+      return null;
+    }
+    if(!was)this.pendingStart=true;
+    if(midi===this.stableMidi)this.stableAge+=dt;
+    else{this.stableMidi=midi;this.stableAge=0;}
+    // A direction change must cross a dead zone; small sensor noise cannot reattack.
+    const direction=this.drive>0.24?1:this.drive< -0.24?-1:0;
+    if(direction){
+      if(this.strongDirection&&this.strongDirection!==direction)this.pendingTurn=true;
+      this.strongDirection=direction;
+    }
+    // Accent: a noticeable dip followed by a rise, not just high steady energy.
+    this.peakEnergy=Math.max(this.peakEnergy,this.energy);
+    if(this.peakEnergy-this.energy>0.13||this.accentTrough!==null)
+      this.accentTrough=Math.min(this.accentTrough??this.energy,this.energy);
+    const accent=this.accentTrough!==null&&this.energy>=0.30&&this.energy-this.accentTrough>=0.18;
+    // Let a new pitch settle before playing it: do not fire on every scale boundary.
+    const settled=this.lastMidi!==null&&midi!==this.lastMidi&&this.stableAge>=0.14&&this.energy>0.12;
+    if(this.attackAge+1e-9<gap)return null;
+    const reason=this.pendingStart?'onset':this.pendingTurn?'turn':accent?'accent':settled?'settled':null;
+    if(!reason)return null;
+    this.lastMidi=midi;this.attackAge=0;this.phase=0;this.pendingStart=false;this.pendingTurn=false;
+    if(reason!=='settled'){this.peakEnergy=this.energy;this.accentTrough=null;}
+    return {t,midi,degree,reason,articulation:'phrase',
+      velocity:clamp(0.22+0.62*this.energy+0.13*Math.abs(this.drive),0.1,0.97),
+      duration:clamp(1.45-0.65*this.energy-0.20*Math.abs(this.drive),0.60,1.45),
+      energy:this.energy,drive:this.drive};
+  }
   get state(){return {pitch:this.pitch,energy:this.energy,drive:this.drive,phase:this.phase,
     degree:this.degree,register:this.register,active:this.active,lastMidi:this.lastMidi};}
 }
@@ -114,7 +154,10 @@ export function meanCalibration(samples) {
     samples.reduce((sum,v)=>sum+v[k][i],0)/samples.length)]));
 }
 export function replay(recording){
-  const e=new GestureEngine(recording.config);
+  // Old recordings used the energy-driven clock; preserve their semantics.
+  const config={...recording.config};
+  if(!config.articulation&&recording.version!==undefined&&recording.version<3)config.articulation='pulse';
+  const e=new GestureEngine(config);
   e.reset(recording.calibration);
   return recording.samples.map(x=>e.step(x)).filter(Boolean);
 }

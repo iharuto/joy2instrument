@@ -5,7 +5,6 @@
 <body>
 <main>
 <header><div><h1>Joy2 Instrument</h1><p>身体運動を、連続的なメロディへ。</p></div><span id="status" role="status">未接続</span></header>
-<nav class="pageNav" aria-label="演奏モード"><button id="pageFree" type="button" aria-current="page">1 · 自由演奏</button><button id="pagePractice" type="button">2 · きらきら星</button></nav>
 <section class="panel connection">
   <div class="sectionhead"><div><h2>演奏を始める</h2><p>各Joy-Con 2のSYNCボタンを長押しし、左右それぞれ接続してください。</p></div><button id="audio" class="primary">音声を有効化</button></div>
   <div class="handGrid">
@@ -24,15 +23,18 @@
   </div>
   <p id="message" aria-live="polite">接続した手を1秒間静止してください。片手でも両手でも演奏できます。</p>
 </section>
-<div class="layout" id="freePage">
+<div class="layout" id="performancePage">
   <section class="panel performance">
-    <div class="sectionhead"><div><h2>メロディ</h2><p>連続ピッチ状態と発音された音符</p></div><div id="note" class="note">—</div></div>
+    <div class="sectionhead"><div><h2>メロディ</h2><p>振り始め、方向転換、アクセントで発音。音を伸ばし、間を楽しむ。</p></div><div id="note" class="note">—</div></div>
     <canvas id="roll" aria-label="直近8秒のピアノロール"></canvas>
     <div class="legend"><span><i class="teal"></i>音符</span><span><i class="violet"></i>連続状態</span><span>直近8秒</span></div>
-    <div class="meters"><div><span>運動エネルギー</span><progress id="energy" max="1" value="0"></progress></div><div><span>方向性</span><progress id="drive" max="2" value="1"></progress></div><div><span>発音位相</span><progress id="phase" max="1" value="0"></progress></div></div>
+    <div class="meters"><div><span>運動エネルギー</span><progress id="energy" max="1" value="0"></progress></div><div><span>方向性</span><progress id="drive" max="2" value="1"></progress></div><div><span id="phaseLabel">発音準備</span><progress id="phase" max="1" value="0"></progress></div></div>
   </section>
   <section class="panel config">
     <h2>生成モデル</h2>
+    <label>発音方式<select id="articulation"><option value="phrase" selected>フレーズ（自然な間）</option><option value="pulse">等間隔（従来）</option></select></label>
+    <label>最短発音間隔 <output id="minGapValue">0.46 秒</output><input id="minGap" type="range" min=".25" max="1.0" step=".01" value=".46"></label>
+    <p class="small">フレーズでは間隔を長くすると音数が減ります。一定時間ごとの自動発音ではありません。</p>
     <label>スケール<select id="scale"><option value="pentatonic">Major pentatonic</option><option value="major">Major</option><option value="minor">Natural minor</option><option value="dorian">Dorian</option><option value="chromatic">Chromatic</option></select></label>
     <label>基準音<select id="root"><option value="60">C</option><option value="62">D</option><option value="64">E</option><option value="65">F</option><option value="67">G</option><option value="69">A</option><option value="71">B</option></select></label>
     <label>方向軸<select id="axis"><option value="mixed">Mixed (XYZ)</option><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select></label>
@@ -50,40 +52,6 @@
   </section>
   <section class="panel demoSection"><div><h2>Joy-Conなしで試す</h2><p>パッドをドラッグすると仮想モーションを入力できます。実機を切断してからお試しください。</p><button id="demo">デモ開始</button></div><div id="pad" tabindex="0" aria-label="仮想モーション入力パッド"><span>押して振る / drag</span><i id="cursor"></i></div></section>
 </div>
-<section id="practicePage" hidden aria-labelledby="practiceTitle">
-  <div class="panel lessonIntro">
-    <div class="sectionhead"><div><h2 id="practiceTitle">きらきら星</h2><p>左右どちらの手でも、振った方向が音高になります。</p></div><span id="lessonProgress" class="mono">0 / 42</span></div>
-    <div class="lessonSteps"><div><strong>1. 方向を登録</strong><p>各手の「真右を登録」を押して真右へ振り、「真上を登録」を押して真上へ振る。</p></div><div><strong>2. 方向に振る</strong><p>真下−90°がド、真右0°がファ、真上90°がシ。30°間隔で7音を演奏できます。</p></div><div><strong>3. 振る → 静止</strong><p>一回振るごとに一音。左半分の方向は無音です。戻すときは左方向を使えます。</p></div></div>
-    <div class="buttons"><button id="lessonReset">最初から</button><label class="inlineLabel">練習範囲<select id="lessonPhrase"><option value="-1">曲全体</option><option value="0">フレーズ1</option><option value="1">フレーズ2</option><option value="2">フレーズ3</option><option value="3">フレーズ4</option><option value="4">フレーズ5</option><option value="5">フレーズ6</option></select></label><label class="inlineLabel">モード<select id="lessonMode"><option value="both">きらきら星</option><option value="free">自由練習（採点なし）</option><option value="rhythm">音高補助（リズム練習）</option></select></label><label class="inlineLabel">テンポ <input id="lessonBpm" type="range" min="40" max="140" step="5" value="80"><output id="lessonBpmLabel">80 BPM</output></label></div>
-    <div class="lessonStatus" id="lessonFeedback" aria-live="polite">まず片手の真右と真上の振りを登録してください。</div>
-  </div>
-  <div class="handGrid lessonHands">
-    <section class="panel lessonHand leftHand" aria-label="左手の方向入力">
-      <h2><span class="sideLetter mini">L</span> 左手 · 振り方向</h2>
-      <div class="lessonReadout"><span id="directionNoteL">—</span> <span id="directionAngleL" class="small">未検出</span></div>
-      <div id="dialL" class="directionDial" aria-label="左手の右半平面の方向音階"></div>
-      <p id="directionStateL" class="small">真右・真上を登録すると演奏できます。</p>
-      <progress id="directionPowerL" max="2" value="0"></progress>
-      <div class="buttons"><button id="registerRightL" class="connectButton">真右を登録</button><button id="registerUpL">真上を登録</button><button id="clearDirectionL">登録を解除</button></div>
-      <label class="inlineLabel">発音感度 <input id="directionThresholdL" type="range" min=".15" max="1.1" step=".05" value=".35"><output id="thresholdValueL">0.35</output></label>
-    </section>
-    <section class="panel lessonHand rightHand" aria-label="右手の方向入力">
-      <h2><span class="sideLetter mini">R</span> 右手 · 振り方向</h2>
-      <div class="lessonReadout"><span id="directionNoteR">—</span> <span id="directionAngleR" class="small">未検出</span></div>
-      <div id="dialR" class="directionDial" aria-label="右手の右半平面の方向音階"></div>
-      <p id="directionStateR" class="small">真右・真上を登録すると演奏できます。</p>
-      <progress id="directionPowerR" max="2" value="0"></progress>
-      <div class="buttons"><button id="registerRightR" class="connectButton">真右を登録</button><button id="registerUpR">真上を登録</button><button id="clearDirectionR">登録を解除</button></div>
-      <label class="inlineLabel">発音感度 <input id="directionThresholdR" type="range" min=".15" max="1.1" step=".05" value=".35"><output id="thresholdValueR">0.35</output></label>
-    </section>
-  </div>
-  <div class="panel manualPractice"><h2>PCで音を確認</h2><p class="small">音名ボタンまたは数字キー1〜7で発音できます。</p><div class="pitchKeys" id="pitchKeys"><button id="pitch0">ド</button><button id="pitch1">レ</button><button id="pitch2">ミ</button><button id="pitch3">ファ</button><button id="pitch4">ソ</button><button id="pitch5">ラ</button><button id="pitch6">シ</button></div></div>
-  <div class="panel scorePanel">
-    <div class="sectionhead"><div><h2>振り方の楽譜</h2><p>各カードの方向へ左右いずれかの手を1回振る。長音は2拍分。</p></div><span id="scoreTarget" class="targetNote">ド · 1拍</span></div>
-    <div id="gestureScore" aria-label="きらきら星の振り方の楽譜"></div>
-    <p class="small">フランス民謡「Ah vous dirai-je, Maman」— <a href="https://imslp.org/wiki/12_Variations_on_%27Ah%2C_vous_dirai-je_maman%27%2C_K.265%2F300e_(Mozart%2C_Wolfgang_Amadeus)" target="_blank" rel="noopener noreferrer">Mozart K.265, Breitkopf &amp; Härtel (1878)</a> の主題を装飾なしの単旋律に簡略化。</p>
-  </div>
-</section>
-<footer>v0.5 · Web Bluetooth + Web Audio · <a href="https://github.com/iharuto/joy2instrument">GitHub</a></footer>
+<footer>v0.6 · Web Bluetooth + Web Audio · <a href="https://github.com/iharuto/joy2instrument">GitHub</a></footer>
 </main><script type="module" src="app.js"></script>
 </body></html>

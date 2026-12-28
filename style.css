@@ -14,38 +14,3 @@ main{max-width:1130px;margin:auto;padding:32px 24px 20px}header{display:flex;ali
 .handTrace{height:75px;margin-top:12px}.handCard .sensorAxes{font-size:11px;min-height:35px;overflow-wrap:anywhere}.handCard .small{font-size:11px}.recordingPanel{grid-column:1/-1}
 @media(max-width:640px){.handGrid{grid-template-columns:1fr}.connection .sectionhead{flex-wrap:wrap}}
 [hidden]{display:none!important}
-.pageNav{display:flex;gap:7px;margin:18px 0;padding:5px;border:1px solid var(--line);background:#151e25;border-radius:11px;max-width:430px}
-.pageNav button{flex:1;background:transparent;border-color:transparent;white-space:nowrap}.pageNav button[aria-current="page"]{background:#344851;border-color:#526671;font-weight:700;color:var(--text)}
-.lessonIntro h2{font-size:26px}.lessonSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 18px}.lessonSteps>div{background:#14202a;border-radius:9px;padding:12px}.lessonSteps strong{color:var(--text)}.lessonSteps p{font-size:12px;margin:5px 0 0}
-.inlineLabel{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);flex-wrap:wrap}.inlineLabel input{max-width:110px;accent-color:var(--teal)}.inlineLabel output{color:var(--text);white-space:nowrap}
-.lessonStatus{margin-top:14px;border-left:3px solid var(--teal);padding:9px 13px;background:#13282b;border-radius:5px;color:var(--text)}
-.lessonHands{margin:16px 0}.lessonHand{--hand:#76c9ff;display:flex;flex-direction:column;gap:12px}.lessonHand.rightHand{--hand:#ffae85}.lessonHand h2{display:flex;align-items:center;gap:10px;margin:0}.sideLetter.mini{width:28px;height:32px;font-size:17px}.lessonReadout{font-size:27px;color:var(--hand);font-weight:750;min-height:38px}.lessonReadout .small{display:inline-block;font-size:12px;color:var(--muted);font-weight:400}.lessonHand p{margin:0;font-size:12px}.lessonHand .connectButton{flex:none;background:var(--hand);color:#14202a}
-.pitchGauge{position:relative;height:8px;background:linear-gradient(90deg,#61747d,#ffae85);border-radius:5px;margin:5px 10px}.pitchGauge span{position:absolute;left:0;top:50%;transform:translate(-50%,-50%);background:#ffe2d2;border:2px solid #253742;border-radius:50%;width:16px;height:16px}
-.pitchKeys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.pitchKeys button{padding:8px 2px;font-size:12px}.pitchKeys button[aria-pressed="true"]{background:var(--hand);color:#14202a;border-color:var(--hand);font-weight:750}
-.targetNote{color:var(--teal);font-size:18px;font-weight:700;white-space:nowrap}
-.scorePhrase{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,1.4fr);gap:6px;margin:9px 0}
-.scoreCell{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 2px 7px;background:#111b22;border:1px solid #344650;border-radius:7px;min-width:0;overflow:hidden}
-.scoreCell.current{background:#214840;border:2px solid var(--teal);padding:7px 1px 6px}.scoreCell.played{background:#243c3a;color:#a5e8d8;border-color:#395a56}.scoreCell.outside{opacity:.45}.scoreCell .pitchIcon{position:relative;width:36px;height:36px;border-radius:50%;border:1px dotted #677d88}
-.scoreCell .pitchIcon::before{content:'';position:absolute;left:50%;top:50%;width:14px;height:2px;border-radius:1px;background:#ffae85;transform-origin:left center;transform:rotate(var(--angle))}
-.scoreCell strong{font-size:16px;color:var(--text)}.scoreCell span.beat{font-size:10px;color:var(--muted)}.scoreCell .pulse{font-size:10px;color:#7dc5ff}
-@media(max-width:640px){.lessonSteps{grid-template-columns:1fr}.lessonIntro .sectionhead{flex-wrap:wrap}.scorePhrase{gap:3px}.scoreCell .pitchIcon{width:25px;height:25px}.scoreCell .pitchIcon::before{width:10px}.scoreCell strong{font-size:13px}.scoreCell span.beat,.scoreCell .pulse{font-size:9px}.scorePanel{padding:10px}.lessonHands{grid-template-columns:1fr}}
-.practiceActive .connection .handTrace,.practiceActive .connection .sensorAxes,.practiceActive .connection .small{display:none}
-.practiceActive .connection .handCard{padding:10px 13px}.practiceActive .connection .handHeader{margin-bottom:8px}.practiceActive .connection .sectionhead p{margin-bottom:4px}
-.directionDial{width:100%;max-width:270px;aspect-ratio:1.35;margin:3px auto 0;position:relative;overflow:visible}
-.directionDial .dialPlot{position:absolute;left:10%;bottom:14%;width:67%;height:67%;border-left:1px solid #516471;border-bottom:1px solid #516471}
-.dialRay{position:absolute;left:0;bottom:0;height:1px;width:100%;transform-origin:0 50%;transform:rotate(var(--angle));background:#526772}
-.dialRay.target{height:2px;background:#67d8c0}.dialRay.measured{height:3px;background:var(--hand);z-index:2}
-.dialLabel{position:absolute;left:var(--x);bottom:var(--y);transform:translate(-50%,50%);font-size:11px;font-weight:650;white-space:nowrap;color:var(--muted);padding:2px 4px;background:var(--panel);border-radius:3px;z-index:3}
-.dialLabel.target{color:#67d8c0;outline:1px solid #67d8c0}.dialLabel.measured{color:var(--hand);font-weight:800}
-.directionDial .dialOrigin{position:absolute;left:-4px;bottom:-4px;width:8px;height:8px;border-radius:50%;background:#94a5af}
-.directionDial .dialLabel small{display:block;font-size:8px;text-align:center;font-weight:400}
-.lessonHand .directionDial{--hand:#76c9ff}.rightHand .directionDial{--hand:#ffae85}
-.manualPractice{margin:16px 0}.manualPractice .pitchKeys{max-width:550px}.lessonHand .connectButton{flex:1}
-.directionDial{aspect-ratio:1;max-width:225px}.directionDial .dialPlot{width:71%;height:71%}
-/* 180° right-half-plane dial. Origin is the middle of its vertical boundary. */
-.directionDial{aspect-ratio:1;max-width:250px}
-.directionDial .dialPlot{left:23%;bottom:9%;width:41%;height:82%;border-bottom:0;border-left:1px solid #647a88;background:radial-gradient(circle at 0 50%,#369e891c 0 99%,transparent 100%)}
-.directionDial .dialRay{bottom:50%}
-.directionDial .dialOrigin{bottom:calc(50% - 4px)}
-.directionDial .dialLabel{font-size:11px}
-.directionDial .silentHalf{position:absolute;left:0;top:50%;transform:translateY(-50%);text-align:center;font-size:11px;line-height:1.35;color:var(--muted)}

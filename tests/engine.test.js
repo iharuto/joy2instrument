@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {GestureEngine,degreeToMidi,SCALES,replay,meanCalibration} from '../engine.js';
 import {decodeReport} from '../joycon.js';
 const cal={gyro:[0,0,0],accel:[0,0,1]};
-const config={scale:'pentatonic',root:60,sensitivity:1,axis:'x'};
+const config={scale:'pentatonic',root:60,sensitivity:1,axis:'x',articulation:'pulse'};
 const fixture=(sign=1,amp=1)=>Array.from({length:250},(_,i)=>({
   t:i/50,gyro:[sign*amp*2*Math.sin(i/50*2*Math.PI),0,0],
   accel:[sign*amp*0.5*Math.sin(i/50*2*Math.PI),0,1],buttons:{}}));
@@ -73,4 +73,44 @@ test('dual mute and empty hand frame suppress events',()=>{
  const s=dual(fixture(),fixture()).map(x=>({...x,hands:{...x.hands,R:{...x.hands.R,buttons:{mute:true}}}}));
  assert.equal(dualRun(s).length,0);
  assert.equal(dualRun(fixture().map(x=>({t:x.t,hands:{}}))).length,0);
+});
+
+// Phrase mode: motion events rather than a clock.
+const phrase=(samples,override={})=>run(samples,{articulation:'phrase',...override});
+const steps=(seconds,fn)=>Array.from({length:Math.round(seconds*50)},(_,i)=>{
+ const t=i/50;return {t,gyro:[fn(t),0,0],accel:[0,0,1],buttons:{}};
+});
+test('steady motion does not repeatedly attack a stable pitch',()=>{
+ const samples=steps(9,()=>3.0);
+ const notes=phrase(samples),pulse=run(samples);
+ assert.ok(notes.length>=1);
+ assert.ok(!notes.some(n=>n.t>6));
+ assert.ok(pulse.filter(n=>n.t>6).length>8);
+ assert.ok(notes.every(n=>n.articulation==='phrase'&&n.duration>=.60));
+});
+test('phrases recover after a pause and respond to direction changes',()=>{
+ const samples=steps(8,t=>t<1.0?3:t<2.4?0:t<3.6?-3:t<5?3:0);
+ const notes=phrase(samples);
+ assert.ok(notes.filter(n=>n.reason==='onset').length>=2);
+ assert.ok(notes.some(n=>n.reason==='turn'));
+ assert.ok(!notes.some(n=>n.t>6));
+ assert.deepEqual(notes,phrase(samples));
+ assert.ok(notes.every((n,i)=>i===0||n.t-notes[i-1].t>=0.46-1e-8));
+});
+test('accent is possible without directional change; no sustained clock',()=>{
+ const samples=steps(6,t=>t<1.5?4:t<2.8?1:t<4.5?4:0);
+ const notes=phrase(samples);
+ assert.ok(notes.some(n=>n.reason==='accent'));
+ assert.ok(notes.filter(n=>n.t>4.8).length===0);
+});
+test('sparse articulation respects user spacing and rest, mute remain silent',()=>{
+ const notes=phrase(fixture(),{minGap:0.85});
+ assert.ok(notes.length>=2);
+ assert.ok(notes.every((n,i)=>i===0||n.t-notes[i-1].t>=0.85-1e-8));
+ assert.deepEqual(phrase(fixture(1,0)),[]);
+ assert.deepEqual(phrase(fixture().map(s=>({...s,buttons:{mute:true}}))),[]);
+});
+test('version 2 recordings still use the old pulse mapping',()=>{
+ const {articulation,...oldConfig}=config;
+ assert.deepEqual(replay({version:2,config:oldConfig,calibration:cal,samples:fixture()}),run(fixture()));
 });
