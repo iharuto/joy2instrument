@@ -1,6 +1,7 @@
 import {JoyCon} from './joycon.js';
 import {GestureEngine,meanCalibration,clamp,degreeToMidi,SCALES,replay} from './engine.js';
 import {InstrumentAudio} from './audio.js';
+import {PitchGuide,StrokeDetector,Practice,NOTES,SCORE} from './lesson.js';
 const $=id=>document.getElementById(id);
 const engine=new GestureEngine(), audio=new InstrumentAudio();
 const configIds=['root','scale','sensitivity','axis'];
@@ -12,6 +13,9 @@ const now=()=>performance.now()/1000;
 const sideName=side=>side==='L'?'左':'右';
 const neutral={gyro:[0,0,0],accel:[0,0,1]};
 let demo=false,drag=null,demoMotion=[0,0],notes=[],curve=[],recording=null,recordingNow=false,replaying=false,replayToken=0,recordStart=null,playhead=now(),replayTraces={L:[],R:[]};
+let page='free';
+const lesson=new Practice(),pitchGuide=new PitchGuide(),stroke=new StrokeDetector();
+let chosenPitch=0,lastAttack=-Infinity,previousLessonButtons={},scoreKey='';
 const say=t=>$('message').textContent=t;
 const messageError=e=>say(e?.message??String(e));
 const connected=()=>sides.filter(s=>slots[s].controller);
@@ -23,6 +27,9 @@ const continuousMidi=e=>{const d=Math.floor(e.pitch),r=e.config.root+e.register,
 const noteLabel=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][n%12]+(Math.floor(n/12)-1);
 function refresh(){
   const locked=recordingNow||replaying;
+  $('pagePractice').disabled=locked;
+  $('setDo').disabled=!slots.R.latest||slots.R.state!=='ready';
+  $('setSi').disabled=!slots.R.latest||slots.R.state!=='ready'||!pitchGuide.low;
   for(const side of sides){
     const s=slots[side];const stateText={idle:'未接続',connecting:'接続中…',waiting:'IMU受信待ち',calibrating:'1秒静止',ready:'演奏可能'};
     $('status'+side).textContent=stateText[s.state]??s.state;
@@ -82,6 +89,8 @@ function disconnect(side){
   if(replaying)cancelReplay();
   const old=slots[side].controller;slots[side]=newSlot();engine.removeHand(side);
   old?.disconnect();
+  if(side==='R'){pitchGuide.low=null;pitchGuide.high=null;pitchGuide.tangent=null;chosenPitch=0;renderLesson();}
+  if(side==='L')stroke.reset();
   if(!canPlay()){audio.silence();engine.reset(calibrations());}
   say(sideName(side)+'を切断しました。'+(ready().length?'もう片方で演奏できます。':''));
   refresh();
@@ -142,7 +151,8 @@ setInterval(()=>{
       if(sample&&t-sample.t<0.25)hands[side]=sample;
     }
   }
-  consume({t,hands});
+  if(page==='practice') lessonFrame({t,hands});
+  else consume({t,hands});
 },20);
 function stopRecording(){recordingNow=false;$('record').textContent='記録開始';$('recordStatus').textContent=recording.samples.length+' frames / '+recording.notes.length+' notes';refresh();}
 $('record').onclick=()=>{
@@ -210,8 +220,7 @@ function drawTrace(side,t){
 }
 function updateMeters(s){$('energy').value=s.energy;$('drive').value=s.drive+1;$('phase').value=s.phase;}
 function render(){
-  const t=replaying?playhead:now();drawRoll(t);
-  if(!replaying)updateMeters(engine.state);
+  const t=replaying?playhead:now();if(page==='free'){drawRoll(t);if(!replaying)updateMeters(engine.state);}
   for(const side of sides){
     const s=slots[side],latest=replaying?replayTraces[side].at(-1):s.latest;
     drawTrace(side,t);
@@ -224,5 +233,105 @@ function render(){
   }
   requestAnimationFrame(render);
 }
+
+// Page 2 shares the same BLE connection slots and audio context.
+function feedback(text){
+  $('lessonFeedback').textContent=text;
+}
+function renderLesson(){
+  const e=lesson.expected;
+  $('lessonProgress').textContent=(lesson.index-lesson.start)+' / '+(lesson.end-lesson.start);
+  $('scoreTarget').textContent=e?NOTES[e.degree]+' · '+e.beats+'拍':'クリア！';
+  $('currentPitch').textContent=NOTES[chosenPitch];
+  $('pitchCalibration').textContent=pitchGuide.calibrated?'登録済み ('+Math.round(pitchGuide.angleDegrees)+'°)':pitchGuide.low?'シを登録してください':'未登録';
+  const pos=pitchGuide.calibrated?pitchGuide.position:chosenPitch;
+  $('pitchMarker').style.left=clamp(pos/6*100,0,100)+'%';
+  for(let i=0;i<7;i++)$('pitch'+i).setAttribute('aria-pressed',String(i===chosenPitch));
+  const key=[lesson.index,lesson.start,lesson.end,pitchGuide.calibrated?Math.round(pitchGuide.angleDegrees):60].join(':');
+  if(key!==scoreKey){
+    scoreKey=key;let html='';
+    const range=pitchGuide.calibrated?pitchGuide.angleDegrees:60;
+    for(let j=0;j<SCORE.length;j+=7){
+      html+='<div class="scorePhrase">';
+      for(let i=j;i<j+7;i++){
+        const n=SCORE[i],outside=i<lesson.start||i>=lesson.end,current=i===lesson.index&&!lesson.complete;
+        const done=i>=lesson.start&&i<lesson.index&&i<lesson.end;
+        html+='<div class="scoreCell'+(outside?' outside':'')+(current?' current':'')+(done?' played':'')+'"'+(current?' aria-current="step"':'')+'><div class="pitchIcon" aria-hidden="true" style="--angle:'+(-n.degree*range/6)+'deg"></div><strong>'+NOTES[n.degree]+'</strong><span class="beat">+'+Math.round(n.degree*range/6)+'°</span><span class="pulse">'+n.beats+'拍'+(done?' ✓':'')+'</span></div>';
+      }
+      html+='</div>';
+    }
+    $('gestureScore').innerHTML=html;
+  }
+}
+function showPage(next){
+  if(recordingNow||replaying||page===next)return;
+  page=next;audio.silence();stroke.reset();previousLessonButtons={};lastAttack=-Infinity;
+  if(page==='free')resetEngine();
+  document.querySelector?.('main')?.classList.toggle('practiceActive',page==='practice');
+  $('freePage').hidden=page!=='free';$('practicePage').hidden=page!=='practice';
+  $('pageFree').setAttribute('aria-current',page==='free'?'page':'false');
+  $('pagePractice').setAttribute('aria-current',page==='practice'?'page':'false');
+  renderLesson();refresh();
+}
+$('pageFree').onclick=()=>showPage('free');$('pagePractice').onclick=()=>showPage('practice');
+function poseVector(){
+  const s=slots.R,latest=s.latest;
+  if(!latest||s.state!=='ready'||now()-latest.t>=0.25)throw new Error('右Joy-Con 2を接続し、静止してください。');
+  const stable=s.trace.filter(p=>latest.t-p.t<0.22);
+  const bias=s.calibration?.gyro??[0,0,0];
+  if(!stable.length||stable.some(p=>Math.hypot(...p.gyro.map((x,i)=>x-bias[i]))>1.0))throw new Error('右手を少し静止してから姿勢を登録してください。');
+  return meanCalibration(stable).accel;
+}
+function capturePose(which){
+  try{
+    const vector=poseVector();
+    if(which==='low'){pitchGuide.setLow(vector);chosenPitch=0;feedback('ドを登録しました。右Joy-Conを縦方向に傾け、シの姿勢を登録してください。');}
+    else{pitchGuide.setHigh(vector);chosenPitch=6;feedback('登録完了！右手をドまで戻し、左手を振ってみましょう。');}
+  }catch(e){feedback(e.message);}
+  refresh();renderLesson();
+}
+$('setDo').onclick=()=>capturePose('low');$('setSi').onclick=()=>capturePose('high');
+function attackLesson(){
+  if(page!=='practice'||lesson.complete)return;
+  const t=now();if(t-lastAttack<0.12)return;
+  const assist=$('lessonMode').value==='rhythm';
+  const result=lesson.attack(chosenPitch,{assist,bpm:+$('lessonBpm').value||80});
+  if(!result)return;
+  lastAttack=t;audio.silence();audio.play(result.note,$('timbre').value);
+  feedback(result.correct?(lesson.complete?'クリア！ 間違えた音: '+lesson.misses+'回。':'正解：'+NOTES[result.selected]+'。次は '+NOTES[lesson.expected.degree]+'。'):'今の音は '+NOTES[result.selected]+'。右手を '+NOTES[result.expected]+' に合わせてもう一度。');
+  renderLesson();
+}
+$('lessonStrike').onclick=attackLesson;
+for(let i=0;i<7;i++)$('pitch'+i).onclick=()=>{chosenPitch=i;renderLesson();};
+function resetLesson(){
+  const phrase=Number($('lessonPhrase').value);lesson.reset(Number.isInteger(phrase)&&phrase>=0&&phrase<6?phrase:-1);lastAttack=-Infinity;stroke.reset();audio.silence();feedback('最初の音 '+NOTES[lesson.expected.degree]+' から始めましょう。');renderLesson();
+}
+$('lessonReset').onclick=resetLesson;$('lessonPhrase').onchange=resetLesson;
+$('lessonMode').onchange=()=>feedback($('lessonMode').value==='rhythm'?'音高補助中：左手の振りだけで譜面通りに進みます。':'両手で演奏：右手で狙った音高を選び、左手を振りましょう。');
+$('lessonBpm').oninput=()=>$('lessonBpmLabel').value=$('lessonBpm').value+' BPM';
+$('strikeThreshold').oninput=()=>$('strikeValue').value=(+$('strikeThreshold').value).toFixed(1)+' rad/s';
+document.addEventListener?.('keydown',e=>{
+  if(page!=='practice'||e.repeat||['INPUT','SELECT','TEXTAREA','BUTTON'].includes(e.target?.tagName))return;
+  if(/^[1-7]$/.test(e.key)){chosenPitch=+e.key-1;renderLesson();}
+  if(e.code==='Space'){e.preventDefault();attackLesson();}
+});
+function lessonFrame({t,hands}){
+  const r=hands.R,l=hands.L,rb=r?.buttons??{},lb=l?.buttons??{};
+  const prev=previousLessonButtons;
+  previousLessonButtons={r:{...rb},l:{...lb}};
+  if(rb.reset&&!prev.r?.reset)capturePose('low');
+  if(rb.higher&&!prev.r?.higher)capturePose('high');
+  if(r&&pitchGuide.calibrated){const selected=pitchGuide.update(r.accel);if(selected!==null)chosenPitch=selected;}
+  const bias=slots.L.calibration?.gyro??[0,0,0];
+  const speed=l?Math.hypot(...l.gyro.map((x,i)=>x-bias[i])):0;
+  const threshold=+$('strikeThreshold').value||1.3;
+  $('strokePower').value=Math.min(speed,3);
+  let fired=false;
+  if(l){fired=stroke.update(t,speed,threshold);$('strokeState').textContent=stroke.armed?'振ってください':'静止して再準備';}
+  else {stroke.reset();$('strokeState').textContent='左手未接続 / 手動';}
+  if(fired||(lb.reset&&!prev.l?.reset)||(rb.mute&&!prev.r?.mute))attackLesson();
+  renderLesson();
+}
+renderLesson();
 if(!navigator.bluetooth)say('Web Bluetooth非対応です。Chrome / EdgeでHTTPSまたはlocalhostを開くか、仮想モーションを試してください。');
 refresh();requestAnimationFrame(render);

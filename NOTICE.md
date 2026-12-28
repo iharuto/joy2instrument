@@ -5,7 +5,7 @@ The Joy-Con 2 Web Bluetooth discovery/initialization sequence is adapted from
 The data layout and approximate sensor scales were cross-checked against
 [everything-imu: jc2.rs](https://github.com/matiaspalmac/everything-imu/blob/main/crates/device-joycon/src/jc2.rs) and
 [joycon2py BLE notification research](https://github.com/TheFrano/joycon2py#joy-con-2-ble-notification-research).
-No Nintendo audio, musical compositions, or artwork are included. This project is not affiliated with Nintendo.
+No Nintendo audio, Nintendo musical compositions, or artwork are included. The historical public-domain tune “Ah vous dirai-je, Maman” is used as a simplified monophonic tutorial, sourced from the Mozart K.265 theme (Breitkopf & Härtel, Leipzig, 1878; [IMSLP catalog](https://imslp.org/wiki/12_Variations_on_%27Ah%2C_vous_dirai-je_maman%27%2C_K.265%2F300e_(Mozart%2C_Wolfgang_Amadeus))). No modern arrangement or recording is used. This project is not affiliated with Nintendo.
 
 ## MIT License — upstream Bluetooth demo
 

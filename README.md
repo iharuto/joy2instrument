@@ -22,7 +22,18 @@ Joy-Con 2を振って演奏する実験的なメロディ生成楽器。決め�
 
 ハードウェアなしでもデモを開始してパッドをドラッグできます。音声を有効化してください。
 
-## Instrument design v0.2
+## Page 2 — きらきら星の練習
+
+1. ページ上部で左右のJoy-Conを接続して音声を有効化し、**2 · きらきら星**へ移動する。ページ切替で接続は切れない。
+2. 右手で水平に持ち、静止して「ドの姿勢を登録」またはAボタン。手首を縦方向に約60°持ち上げて「シの姿勢を登録」またはXボタン。横方向の回転では重力方向が変わらないので登録不可。
+3. 右手を登録した2姿勢の間で傾けると7音を選べる。左手は1回振って止めると発音（左←または右Bでも発音）。左手の振りのしきい値を調整可能。
+4. 譜面の音名に右手を合わせ、左手を1回振る。正解なら次の音へ進み、間違った場合は実際に選択した音が鳴るが譜面は進まない。
+5. 音の長さは練習テンポと譜面の1拍/2拍で決まる。発音タイミングは演奏者が決める。テンポ判定はしない。
+6. リズムのみ（音高補助）モードなら右手なしでも練習可能。PCでも音名ボタン/数字キー1〜7と「試しに発音」/Spaceで練習可能。
+
+旋律: フランス民謡 “Ah vous dirai-je, Maman” (W. A. Mozart, K.265 theme, [Breitkopf & Härtel, 1878 edition](https://imslp.org/wiki/12_Variations_on_%27Ah%2C_vous_dirai-je_maman%27%2C_K.265%2F300e_(Mozart%2C_Wolfgang_Amadeus))). パブリックドメインの主題を装飾のない単旋律へ簡略化。現代の編曲・録音は使用しない。
+
+## Instrument design v0.2 (自由演奏)
 
 - Joy-Con 2 (L/R)を同時にBluetooth LE接続。手ごとの生IMUストリームを約50 Hzの共通時刻でサンプリングする。片手でも動作し、一方を切断しても他方で演奏を続けられる。絶対位置は推定しない。
 - 静止時の角速度バイアスを引き、加速度の低周波成分を重力の近似として除去。
@@ -54,7 +65,7 @@ The mapping is coupled, continuous before quantization, causal, and interpretabl
 npm test
 ```
 
-Node.js 18+; no npm install is required. Synthetic tests check silence at rest, deterministic replay, gesture inversion, amplitude effects, button edges/muting, packet parsing, calibration and interrupted input, including a resting second hand, opposed gestures, partial disconnect, and dual-input replay. A mocked Web Bluetooth/DOM integration test exercises simultaneous connection, independent calibration, recording and one-sided disconnection. Physical dual-controller latency and browser/audio behavior remain to be tested.
+Node.js 18+; no npm install is required. Synthetic tests check silence at rest, deterministic replay, gesture inversion, amplitude effects, button edges/muting, packet parsing, calibration and interrupted input, including a resting second hand, opposed gestures, partial disconnect, and dual-input replay. A mocked Web Bluetooth/DOM integration test exercises simultaneous connection, independent calibration, recording and one-sided disconnection. Page 2 tests cover tilt calibration, attack debounce, all 42 melody events, phrase/rhythm assistance and mock BLE tab switching. Physical dual-controller latency, pitch calibration ergonomics and browser/audio behavior remain to be tested.
 
 ### Known limitations / next experiments
 
@@ -69,6 +80,7 @@ Node.js 18+; no npm install is required. Synthetic tests check silence at rest, 
 - index.html / style.css / app.js — interface, calibration, trace and recording
 - joycon.js — BLE transport and packet decoder
 - engine.js — deterministic dynamics
+- lesson.js — public-domain practice melody, calibrated tilt mapping and stroke detection
 - audio.js — realtime oscillator-based sound synthesis
 - tests/ — offline engine and mocked dual-connection tests
 
