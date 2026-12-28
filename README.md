@@ -22,14 +22,33 @@ Joy-Con 2を振って演奏する実験的なメロディ生成楽器。決め�
 
 ハードウェアなしでもデモを開始してパッドをドラッグできます。音声を有効化してください。
 
-## Page 2 — きらきら星の練習
+## Page 2 — きらきら星・方向で演奏 (v0.4)
 
-1. ページ上部で左右のJoy-Conを接続して音声を有効化し、**2 · きらきら星**へ移動する。ページ切替で接続は切れない。
-2. 右手で水平に持ち、静止して「ドの姿勢を登録」またはAボタン。手首を縦方向に約60°持ち上げて「シの姿勢を登録」またはXボタン。横方向の回転では重力方向が変わらないので登録不可。
-3. 右手を登録した2姿勢の間で傾けると7音を選べる。左手は1回振って止めると発音（左←または右Bでも発音）。左手の振りのしきい値を調整可能。
-4. 譜面の音名に右手を合わせ、左手を1回振る。正解なら次の音へ進み、間違った場合は実際に選択した音が鳴るが譜面は進まない。
-5. 音の長さは練習テンポと譜面の1拍/2拍で決まる。発音タイミングは演奏者が決める。テンポ判定はしない。
-6. リズムのみ（音高補助）モードなら右手なしでも練習可能。PCでも音名ボタン/数字キー1〜7と「試しに発音」/Spaceで練習可能。
+1. 音声を有効化し、左右のJoy-Conを接続。**2 · きらきら星**を開く（接続は維持）。
+2. 使いたい手の「真右を登録」を押し、同じ持ち方で、一度静止してから自分の右方向に短く振る。
+3. 手を戻して静止する。「真上を登録」を押し、真上に短く振る。左右それぞれ2方向を登録する。片手だけでも演奏できる。
+4. 右手・左手どちらでも、真右から真上の第一象限の direction を振って発音する。姿勢を傾けて保持するのではない。
+
+| Direction | Degree |
+|---|---|
+| 0°（真右） | ド |
+| 15° | レ |
+| 30° | ミ |
+| 45° | ファ |
+| 60° | ソ |
+| 75° | ラ |
+| 90°（真上） | シ |
+
+第一象限外は発音しない（境界の±8°は計測誤差として許容）。同じ手の一振りは一音、静止してから次を振る。各手のダイヤルで測定角（最後の振り）と次の目標を確認できる。感度の数値を下げると小さい振りでも反応しやすい。
+
+- **きらきら星**: 正解なら譜面が進み、誤った方向では実際の音が鳴るが譜面は進まない。
+- **自由練習**: 採点せず、好きな方向へ振る。
+- **音高補助**: 有効な方向への振りで譜面の次の音を発音する。
+- PCの音確認用に音名ボタン・数字キー1〜7を用意。テンポは音の長さの目安で、自動発音はしない。
+
+### Direction estimator
+
+Each hand gets an independent detector and two reference vectors. Over the first ~65 ms of a stroke, coherent signed impulse vectors combine gravity-subtracted acceleration (g) and angular velocity (0.18 × rad/s). The two calibrated normalized reference vectors define a 2D (possibly oblique) basis. Solve least squares coefficients x,y in that basis and use atan2(y,x) to quantize into seven 15° sectors. Outside-quadrant or poorly explained vectors are rejected, rather than clamped to C. Quiet re-arming suppresses repeated attacks; each hand can trigger an independent note. No physical position tracking is claimed. Similar hand grip and swing style to calibration work best; real hardware latency, classification accuracy, and thresholds need measurement.
 
 旋律: フランス民謡 “Ah vous dirai-je, Maman” (W. A. Mozart, K.265 theme, [Breitkopf & Härtel, 1878 edition](https://imslp.org/wiki/12_Variations_on_%27Ah%2C_vous_dirai-je_maman%27%2C_K.265%2F300e_(Mozart%2C_Wolfgang_Amadeus))). パブリックドメインの主題を装飾のない単旋律へ簡略化。現代の編曲・録音は使用しない。
 
@@ -65,7 +84,7 @@ The mapping is coupled, continuous before quantization, causal, and interpretabl
 npm test
 ```
 
-Node.js 18+; no npm install is required. Synthetic tests check silence at rest, deterministic replay, gesture inversion, amplitude effects, button edges/muting, packet parsing, calibration and interrupted input, including a resting second hand, opposed gestures, partial disconnect, and dual-input replay. A mocked Web Bluetooth/DOM integration test exercises simultaneous connection, independent calibration, recording and one-sided disconnection. Page 2 tests cover tilt calibration, attack debounce, all 42 melody events, phrase/rhythm assistance and mock BLE tab switching. Physical dual-controller latency, pitch calibration ergonomics and browser/audio behavior remain to be tested.
+Node.js 18+; no npm install is required. Synthetic tests check silence at rest, deterministic replay, gesture inversion, amplitude effects, button edges/muting, packet parsing, calibration and interrupted input, including a resting second hand, opposed gestures, partial disconnect, and dual-input replay. A mocked Web Bluetooth/DOM integration test exercises simultaneous connection, independent calibration, recording and one-sided disconnection. Page 2 tests cover both hands’ directional calibration and sector recognition, reversed/out-of-plane rejection, one attack per swing, re-arming after a static orientation change, all 42 melody events, phrase/rhythm assistance, and mock BLE operation of both hands. Physical swing classification accuracy, latency and browser/audio behavior remain to be tested.
 
 ### Known limitations / next experiments
 
@@ -80,7 +99,7 @@ Node.js 18+; no npm install is required. Synthetic tests check silence at rest, 
 - index.html / style.css / app.js — interface, calibration, trace and recording
 - joycon.js — BLE transport and packet decoder
 - engine.js — deterministic dynamics
-- lesson.js — public-domain practice melody, calibrated tilt mapping and stroke detection
+- lesson.js — public-domain practice melody, calibrated first-quadrant direction mapping and stroke detection
 - audio.js — realtime oscillator-based sound synthesis
 - tests/ — offline engine and mocked dual-connection tests
 

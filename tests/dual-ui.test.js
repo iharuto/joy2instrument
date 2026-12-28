@@ -25,7 +25,7 @@ test('left then right connection, independent calibration and partial disconnect
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.indexOf('id="connectL"')<html.indexOf('id="connectR"'));
   const elements=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],{textContent:'',disabled:false,value:'',style:{},setAttribute(){}}]));
-  for(const [key,value] of Object.entries({root:'60',scale:'pentatonic',axis:'mixed',sensitivity:'1',timbre:'glass',volume:'.55',lessonMode:'both',lessonPhrase:'-1',lessonBpm:'80',strikeThreshold:'1.3'}))elements[key].value=value;
+  for(const [key,value] of Object.entries({root:'60',scale:'pentatonic',axis:'mixed',sensitivity:'1',timbre:'glass',volume:'.55',lessonMode:'both',lessonPhrase:'-1',lessonBpm:'80',directionThresholdL:'.35',directionThresholdR:'.35'}))elements[key].value=value;
   const devices={L:new Device(),R:new Device()};
   let clock=2000,frame;
   const names=['document','navigator','requestAnimationFrame','setInterval','performance'];
@@ -54,21 +54,26 @@ test('left then right connection, independent calibration and partial disconnect
     elements.pagePractice.onclick();
     assert.equal(elements.practicePage.hidden,false);
     assert.equal(devices.L.gatt.connected,true);assert.equal(devices.R.gatt.connected,true);
-    const pose=degrees=>[Math.sin(degrees*Math.PI/180),0,Math.cos(degrees*Math.PI/180)];
-    const drive=(count,angle,gyro=0)=>{for(let i=0;i<count;i++){clock+=20;devices.L.input.report(gyro);devices.R.input.report(0,pose(angle));frame();}};
-    drive(20,0);elements.setDo.onclick();
-    drive(20,60);elements.setSi.onclick();
-    assert.match(elements.pitchCalibration.textContent,/登録済み/);
-    drive(20,0);assert.equal(elements.currentPitch.textContent,'ド');
-    drive(5,0,2400);
-    assert.equal(elements.lessonProgress.textContent,'1 / 42');
-    drive(15,0);drive(5,0,2400);
-    assert.equal(elements.lessonProgress.textContent,'2 / 42');
-    drive(15,0);drive(5,0,2400);
-    assert.equal(elements.lessonProgress.textContent,'2 / 42'); // wrong C for G
-    drive(20,40);assert.equal(elements.currentPitch.textContent,'ソ');
-    drive(5,40,2400);
-    assert.equal(elements.lessonProgress.textContent,'3 / 42');
+    // Simulate physical impulses with different native axes for each hand.
+    const motion=(side,angle,mag)=>{const x=mag*Math.cos(angle*Math.PI/180),y=mag*Math.sin(angle*Math.PI/180);return side==='L'?[x,y,1]:[-y,x,1];};
+    const drive=(count,leftAngle=0,leftMag=0,rightAngle=0,rightMag=0)=>{
+      for(let i=0;i<count;i++){clock+=20;devices.L.input.report(0,motion('L',leftAngle,leftMag));devices.R.input.report(0,motion('R',rightAngle,rightMag));frame();}
+    };
+    const still=()=>drive(12);
+    still();elements.registerRightL.onclick();still();drive(7,0,.8);still();
+    assert.equal(elements.registerUpL.disabled,false);
+    elements.registerUpL.onclick();still();drive(7,90,.8);still();
+    assert.match(elements.directionStateL.textContent,/登録済み/);
+    elements.registerRightR.onclick();still();drive(7,0,0,0,.8);still();
+    elements.registerUpR.onclick();still();drive(7,0,0,90,.8);still();
+    assert.match(elements.directionStateR.textContent,/登録済み/);
+    // Both hands can independently strike C, then G in the shared score.
+    drive(7,0,.8);still();assert.equal(elements.lessonProgress.textContent,'1 / 42');assert.equal(elements.directionNoteL.textContent,'ド');
+    drive(7,0,0,0,.8);still();assert.equal(elements.lessonProgress.textContent,'2 / 42');assert.equal(elements.directionNoteR.textContent,'ド');
+    drive(7,180,.8);still();assert.equal(elements.lessonProgress.textContent,'2 / 42');assert.equal(elements.directionNoteL.textContent,'—');
+    drive(7,60,.8);still();assert.equal(elements.lessonProgress.textContent,'3 / 42');assert.equal(elements.directionNoteL.textContent,'ソ');
+    drive(7,0,0,60,.8);still();assert.equal(elements.lessonProgress.textContent,'4 / 42');assert.equal(elements.directionNoteR.textContent,'ソ');
+    drive(7,0,0,75,.8);still();assert.equal(elements.lessonProgress.textContent,'5 / 42');assert.equal(elements.directionNoteR.textContent,'ラ');
     elements.pageFree.onclick();
     assert.equal(elements.freePage.hidden,false);
     elements.disconnectL.onclick();

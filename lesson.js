@@ -15,56 +15,95 @@ export const SCORE=PHRASES.flatMap((p,phrase)=>p.map((degree,i)=>({degree,beats:
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const norm=v=>Math.hypot(...v);
 const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+// Direction is expressed in a plane learned from two actual swings.
+// The acceleration residual and signed angular velocity are combined, not
+// orientation angles. Calibration absorbs the native local sensor axes.
 function unit(v){
-  if(!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite)||norm(v)<0.2)throw new Error('有効な加速度データがありません。');
-  const n=norm(v);return v.map(x=>x/n);
+  const n=norm(v);
+  if(!Array.isArray(v)||!v.every(Number.isFinite)||n<1e-6)throw new Error('動きが小さすぎます。');
+  return v.map(x=>x/n);
 }
-
-// Tilt is determined from gravity projected into a player-calibrated plane.
-// The endpoints can be set in any comfortable vertical plane. Yaw about
-// gravity is deliberately not interpreted as pitch (it cannot be observed).
-export class PitchGuide{
-  constructor(){this.low=null;this.high=null;this.tangent=null;this.arc=0;this.filtered=null;this.degree=0;this.position=0;}
-  setLow(v){
-    this.low=unit(v);this.high=null;this.tangent=null;this.arc=0;this.filtered=null;this.degree=0;this.position=0;
+export class DirectionMap{
+  constructor(){this.right=null;this.up=null;}
+  get calibrated(){return !!(this.right&&this.up);}
+  setRight(v){this.right=unit(v);this.up=null;}
+  setUp(v){
+    if(!this.right)throw new Error('先に真右への振りを登録してください。');
+    const u=unit(v);
+    if(Math.abs(dot(u,this.right))>0.78)throw new Error('真右と区別できません。静止した状態から真上へ振り直してください。');
+    this.up=u;
   }
-  setHigh(v){
-    if(!this.low)throw new Error('先にドの姿勢を登録してください。');
-    const high=unit(v),d=clamp(dot(this.low,high),-1,1),arc=Math.acos(d);
-    if(arc<Math.PI/7||arc>Math.PI*0.83)throw new Error('ドから約45〜100°上へ傾けてから、シを登録してください。');
-    this.high=high;this.arc=arc;this.tangent=unit(high.map((x,i)=>x-d*this.low[i]));
-    this.filtered=high;this.degree=6;this.position=6;
-  }
-  get calibrated(){return !!this.tangent;}
-  get angleDegrees(){return this.arc*180/Math.PI;}
-  update(v){
-    if(!this.calibrated)return null;
-    let u;try{u=unit(v);}catch{return this.degree;}
-    try{
-      this.filtered=unit(this.filtered?this.filtered.map((x,i)=>0.65*x+0.35*u[i]):u);
-    }catch{this.filtered=u;}
-    const angle=Math.atan2(dot(this.filtered,this.tangent),dot(this.filtered,this.low));
-    // Stay on the calibrated arc; arbitrary rotation outside this plane is not a pitch gesture.
-    this.position=clamp(angle/this.arc*6,0,6);
-    while(this.degree<6&&this.position>this.degree+0.62)this.degree++;
-    while(this.degree>0&&this.position<this.degree-0.62)this.degree--;
-    return this.degree;
+  classify(v,tolerance=8){
+    if(!this.calibrated)return {degree:null,reason:'未登録',angle:null};
+    let u;try{u=unit(v);}catch{return {degree:null,reason:'動きが小さい',angle:null};}
+    // Solve in an oblique basis so calibration rays are exactly 0 and 90°.
+    const c=dot(this.right,this.up),a=dot(u,this.right),b=dot(u,this.up);
+    const x=(a-c*b)/(1-c*c),y=(b-c*a)/(1-c*c);
+    const explained=Math.sqrt(Math.max(0,x*a+y*b));
+    const angle=Math.atan2(y,x)*180/Math.PI;
+    if(explained<0.50)return {degree:null,reason:'登録した平面から外れています',angle};
+    // Endpoints get a small noise tolerance; reverse/downward swings are silent.
+    if(angle< -tolerance||angle>90+tolerance)return {degree:null,reason:'第一象限の外',angle};
+    return {degree:clamp(Math.round(angle/15),0,6),angle,reason:null};
   }
 }
 
-// A swing produces exactly one attack; the hand must slow down before the
-// next swing. A refractory interval blocks jitter and BLE duplicate reports.
-export class StrokeDetector{
+// Detect the first coherent impulse of a swing, then require stillness before
+// re-arming. A return stroke is measured separately and rejected by the map
+// if it points outside the calibrated first quadrant.
+export class SwingDetector{
   constructor(){this.reset();}
-  reset(){this.armed=false;this.last=-Infinity;}
-  update(t,speed,threshold=1.3){
-    if(!Number.isFinite(t)||!Number.isFinite(speed))return false;
-    if(speed<threshold*0.48)this.armed=true;
-    if(this.armed&&speed>=threshold&&t-this.last>=0.18){
-      this.armed=false;this.last=t;return true;
-    }
-    return false;
+  reset(calibration=null){
+    this.gravity=calibration?.accel?[...calibration.accel]:null;
+    this.bias=calibration?.gyro?[...calibration.gyro]:[0,0,0];
+    this.last=null;this.quiet=null;this.armed=false;this.capture=null;this.power=0;this.previousAccel=null;this.stableSince=null;
   }
+  update(sample,threshold=0.36){
+    if(!sample||!Number.isFinite(sample.t)||!sample.accel?.every(Number.isFinite)||!sample.gyro?.every(Number.isFinite))return null;
+    const t=sample.t;
+    if(this.last!==null&&t<=this.last)return null;
+    const elapsed=this.last===null?0.02:t-this.last;
+    if(elapsed>0.30){this.capture=null;this.armed=false;this.quiet=null;this.gravity=[...sample.accel];}
+    const dt=clamp(elapsed,0.001,0.12);this.last=t;
+    if(!this.gravity)this.gravity=[...sample.accel];
+    const gyro=sample.gyro.map((x,i)=>x-this.bias[i]);
+    const stable=this.previousAccel&&norm(sample.accel.map((x,i)=>x-this.previousAccel[i]))<0.05&&norm(gyro)<0.20&&Math.abs(norm(sample.accel)-1)<0.18;
+    this.previousAccel=[...sample.accel];
+    if(stable){if(this.stableSince===null)this.stableSince=t;}else this.stableSince=null;
+    // A new stationary orientation should not look like constant acceleration.
+    if(!this.capture&&this.stableSince!==null&&t-this.stableSince>=0.12)
+      this.gravity=[...sample.accel];
+    const acc=sample.accel.map((x,i)=>x-this.gravity[i]);
+    const vector=[...acc,...gyro.map(x=>0.18*x)];
+    this.power=norm(vector);
+    if(this.capture){
+      const p=this.capture;
+      // Ignore braking/reversal within the brief capture window.
+      if(this.power>=threshold*0.30&&dot(p.seed,vector)>0){
+        for(let i=0;i<6;i++)p.sum[i]+=vector[i];
+        p.peak=Math.max(p.peak,this.power);
+      }
+      if(t-p.start>=0.065){
+        this.capture=null;this.armed=false;this.quiet=null;
+        return {vector:unit(p.sum),power:p.peak,t};
+      }
+      return null;
+    }
+    if(this.power<threshold*0.48){
+      // Update the gravity estimate only while not in an active stroke.
+      const k=1-Math.exp(-dt/0.24);this.gravity=this.gravity.map((x,i)=>x+(sample.accel[i]-x)*k);
+      if(this.quiet===null)this.quiet=t;
+      if(t-this.quiet>=0.075)this.armed=true;
+    }else{
+      if(this.armed&&this.power>=threshold){
+        this.capture={start:t,seed:vector,sum:[...vector],peak:this.power};
+        this.armed=false;
+      }
+      this.quiet=null;
+    }
+    return null;
+  }
+  get phase(){return this.capture?'検出中':this.armed?'振ってください':'一度静止';}
 }
 export class Practice{
   constructor(){this.reset();}

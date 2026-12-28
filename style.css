@@ -31,3 +31,14 @@ main{max-width:1130px;margin:auto;padding:32px 24px 20px}header{display:flex;ali
 @media(max-width:640px){.lessonSteps{grid-template-columns:1fr}.lessonIntro .sectionhead{flex-wrap:wrap}.scorePhrase{gap:3px}.scoreCell .pitchIcon{width:25px;height:25px}.scoreCell .pitchIcon::before{width:10px}.scoreCell strong{font-size:13px}.scoreCell span.beat,.scoreCell .pulse{font-size:9px}.scorePanel{padding:10px}.lessonHands{grid-template-columns:1fr}}
 .practiceActive .connection .handTrace,.practiceActive .connection .sensorAxes,.practiceActive .connection .small{display:none}
 .practiceActive .connection .handCard{padding:10px 13px}.practiceActive .connection .handHeader{margin-bottom:8px}.practiceActive .connection .sectionhead p{margin-bottom:4px}
+.directionDial{width:100%;max-width:270px;aspect-ratio:1.35;margin:3px auto 0;position:relative;overflow:visible}
+.directionDial .dialPlot{position:absolute;left:10%;bottom:14%;width:67%;height:67%;border-left:1px solid #516471;border-bottom:1px solid #516471}
+.dialRay{position:absolute;left:0;bottom:0;height:1px;width:100%;transform-origin:0 50%;transform:rotate(var(--angle));background:#526772}
+.dialRay.target{height:2px;background:#67d8c0}.dialRay.measured{height:3px;background:var(--hand);z-index:2}
+.dialLabel{position:absolute;left:var(--x);bottom:var(--y);transform:translate(-50%,50%);font-size:11px;font-weight:650;white-space:nowrap;color:var(--muted);padding:2px 4px;background:var(--panel);border-radius:3px;z-index:3}
+.dialLabel.target{color:#67d8c0;outline:1px solid #67d8c0}.dialLabel.measured{color:var(--hand);font-weight:800}
+.directionDial .dialOrigin{position:absolute;left:-4px;bottom:-4px;width:8px;height:8px;border-radius:50%;background:#94a5af}
+.directionDial .dialLabel small{display:block;font-size:8px;text-align:center;font-weight:400}
+.lessonHand .directionDial{--hand:#76c9ff}.rightHand .directionDial{--hand:#ffae85}
+.manualPractice{margin:16px 0}.manualPractice .pitchKeys{max-width:550px}.lessonHand .connectButton{flex:1}
+.directionDial{aspect-ratio:1;max-width:225px}.directionDial .dialPlot{width:71%;height:71%}
