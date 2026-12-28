@@ -2,25 +2,47 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {StrokeDetector,makeMotif,nearestStart,MOTIFS,beatSeconds} from '../groove.js';
 const cal={gyro:[0,0,0],accel:[0,0,1]};
-const run=fn=>{
+const run=(fn,input='auto')=>{
  const d=new StrokeDetector();d.reset(cal);
  const gestures=[];
- for(let i=0;i<300;i++){const t=i/50,gyro=fn(t);const g=d.step({t,gyro,accel:[0,0,1]},{axis:'x'});if(g)gestures.push(g);}
+ for(let i=0;i<300;i++){const t=i/50,[gyro,accel]=fn(t);const g=d.step({t,gyro,accel},{input});if(g)gestures.push(g);}
  return gestures;
 };
+const h=(gyro=[0,0,0],accel=[0,0,1])=>[gyro,accel];
 test('no repeated phrase during constant motion, no gesture at rest',()=>{
- assert.deepEqual(run(()=>[0,0,0]),[]);
- const gestures=run(t=>[t<.5?0:3,0,0]);
- assert.equal(gestures.length,1);assert.equal(gestures[0].kind,'rise');
+ assert.deepEqual(run(()=>h()),[]);
+ const gestures=run(t=>h([t<.5?0:3,0,0]));
+ assert.equal(gestures.length,1);assert.equal(gestures[0].kind,'line');
 });
-test('a directional reversal chooses the opposite motif without requiring full rest',()=>{
- const gestures=run(t=>[t<1?0:t<2.2?3:t<3.6?-3:t<4?0:3,0,0]);
- assert.deepEqual(gestures.map(g=>g.kind),['rise','fall','rise']);
+test('one circular rotational gesture, either direction or plane, gives the same motif',()=>{
+ for(const direction of [-1,1])for(const plane of [0,1,2]){
+   const gens=run(t=>{
+     if(t<.3||t>1.4)return h();
+     const angle=direction*(t-.3)/1.1*2*Math.PI,v=[0,0,0];
+     v[plane]=2.7*Math.cos(angle);v[(plane+1)%3]=2.7*Math.sin(angle);return h(v);
+   });
+   assert.equal(gens.length,1);assert.equal(gens[0].kind,'circle');
+ }
 });
-test('motion perpendicular to selected axis chooses bounce, not random motifs',()=>{
- const gestures=run(t=>[0,t<.5?0:2.8,0]);
- assert.deepEqual(gestures.map(g=>g.kind),['bounce']);
- assert.deepEqual(gestures,run(t=>[0,t<.5?0:2.8,0]));
+test('a translation-like rotating acceleration vector also detects a circle',()=>{
+ const g=run(t=>{
+   if(t<.3||t>1.4)return h();
+   const angle=(t-.3)/1.1*2*Math.PI;
+   return h([0,0,0],[.7*Math.cos(angle),.7*Math.sin(angle),1]);
+ },'accel');
+ assert.deepEqual(g.map(e=>e.kind),['circle']);
+});
+test('straight and zigzag gestures use entire strokes, without a direction-sign mapping',()=>{
+ for(const sign of [-1,1]){
+  const line=run(t=>h([t<.3||t>.65?0:sign*2.7,0,0]));
+  assert.deepEqual(line.map(g=>g.kind),['line']);
+ }
+ const zig=run(t=>h([t<.3||t>1.25?0:(Math.floor((t-.3)/.25)%2===0?1:-1)*2.7,0,0]));
+ assert.deepEqual(zig.map(g=>g.kind),['zigzag']);
+});
+test('a half-circle does not falsely trigger the circle motif',()=>{
+ const g=run(t=>t<.3||t>1.1?h():h([2.7*Math.cos((t-.3)/.8*Math.PI),2.7*Math.sin((t-.3)/.8*Math.PI),0]));
+ assert.equal(g.length,1);assert.notEqual(g[0].kind,'circle');
 });
 test('motifs are short, syncopated, harmonic and deterministic',()=>{
  for(const side of ['L','R'])for(const kind of MOTIFS){
@@ -36,7 +58,7 @@ test('motifs are short, syncopated, harmonic and deterministic',()=>{
  }
 });
 test('strength changes accent, not motif pitch or rhythm',()=>{
- const a=makeMotif({side:'R',kind:'rise',strength:.2}),b=makeMotif({side:'R',kind:'rise',strength:.9});
+ const a=makeMotif({side:'R',kind:'circle',strength:.2}),b=makeMotif({side:'R',kind:'circle',strength:.9});
  assert.deepEqual(a.map(e=>[e.t,e.midi,e.drum]),b.map(e=>[e.t,e.midi,e.drum]));
  assert.ok(a.every((e,i)=>e.velocity<b[i].velocity));
 });

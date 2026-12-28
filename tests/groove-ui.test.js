@@ -11,10 +11,10 @@ test('mouse presets, scheduling, hand-specific cancellation, optional beat',()=>
  const audio={play:(n,timbre,delay,group)=>events.push({type:'note',n,timbre,delay,group}),percussion:(kind,v,delay,group)=>events.push({type:'drum',kind,v,delay,group}),silence(){},silenceGroup:(g,p)=>cancellations.push([g,p])};
  const ui=createGrooveUI(id=>els[id],audio,()=>t);ui.activate(true);
  ui.frame(t,{});assert.equal(events.length,0);
- els.R_rise.onclick();assert.match(els.groovePhraseR.textContent,/上昇/);
+ els.R_circle.onclick();assert.match(els.groovePhraseR.textContent,/まる/);
  assert.ok(events.some(e=>e.type==='note'&&e.group==='groove-R'));
  t+=.20;ui.frame(t,{});
- els.L_bounce.onclick();assert.match(els.groovePhraseL.textContent,/バウンス/);
+ els.L_zigzag.onclick();assert.match(els.groovePhraseL.textContent,/ジグザグ/);
  for(let i=0;i<50;i++){t+=.02;ui.frame(t,{});}
  assert.ok(events.some(e=>e.group==='groove-L'));assert.ok(events.some(e=>e.group==='groove-R'));
  assert.ok(!events.some(e=>e.group==='groove-beat'));
@@ -24,7 +24,7 @@ test('mouse presets, scheduling, hand-specific cancellation, optional beat',()=>
  els.grooveBeat.onclick();const stopped=events.length;
  for(let i=0;i<50;i++){t+=.02;ui.frame(t,{});}
  assert.equal(events.length,stopped);assert.ok(cancellations.some(c=>c[0]==='groove-beat'));
- els.R_fall.onclick();els.R_rise.onclick();assert.ok(cancellations.some(c=>c[0]==='groove-R'&&c[1]));
+ els.R_line.onclick();els.R_circle.onclick();assert.ok(cancellations.some(c=>c[0]==='groove-R'&&c[1]));
  ui.activate(false);
- const count=events.length;els.L_rise.onclick();ui.frame(t+1,{});assert.equal(events.length,count);
+ const count=events.length;els.L_circle.onclick();ui.frame(t+1,{});assert.equal(events.length,count);
 });

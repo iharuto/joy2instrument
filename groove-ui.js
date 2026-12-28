@@ -6,11 +6,11 @@ export function createGrooveUI($,audio,now){
   let active=false,origin=null,queue=[],history=[],beatOn=false,nextBeat=null,beatStep=0;
   const newHand=()=>({detector:new StrokeDetector(),calibration:null,octave:0,buttons:{},last:null,power:0});
   let hands={L:newHand(),R:newHand()};
-  const cfg=()=>({bpm:+$('grooveBpm').value||120,root:+$('grooveKey').value||57,sensitivity:+$('grooveSensitivity').value||1,axis:$('grooveAxis').value||'mixed',snap:!!$('grooveSync').checked});
+  const cfg=()=>({bpm:+$('grooveBpm').value||120,root:+$('grooveKey').value||57,sensitivity:+$('grooveSensitivity').value||1,input:$('grooveInput').value||'auto',snap:!!$('grooveSync').checked});
   const group=side=>'groove-'+side;
   function clearSide(side,stopSound=true){
     queue=queue.filter(e=>e.side!==side);if(stopSound)audio.silenceGroup(group(side));
-    hands[side]=newHand();$('groovePhrase'+side).textContent='—';$('groovePower'+side).value=0;MOTIFS.forEach(kind=>$(side+'_'+kind).setAttribute('data-active','false'));
+    hands[side]=newHand();$('groovePhrase'+side).textContent='—';$('groovePower'+side).value=0;$('grooveCapture'+side).textContent='準備';MOTIFS.forEach(kind=>$(side+'_'+kind).setAttribute('data-active','false'));
   }
   function reset(){
     queue=[];history=[];origin=null;nextBeat=null;beatStep=0;audio.silence();
@@ -19,7 +19,7 @@ export function createGrooveUI($,audio,now){
   function activate(value){
     active=value;beatOn=false;reset();
     $('grooveBeat').textContent='ビートを開始';$('grooveBeat').setAttribute('aria-pressed','false');
-    $('grooveStatus').textContent=active?'一振りで1フレーズ。左右のボタンでも試せます。':'';
+    $('grooveStatus').textContent=active?'丸・直線・ジグザグを描いて、形ごとのフレーズを演奏。':'';
   }
   function trigger(side,kind,strength=.65,t=now()){
     if(!active||!MOTIFS.includes(kind))return;
@@ -80,10 +80,10 @@ export function createGrooveUI($,audio,now){
       if(b.higher&&!h.buttons.higher)h.octave=clamp(h.octave+1,-1,1);
       if(b.lower&&!h.buttons.lower)h.octave=clamp(h.octave-1,-1,1);
       if(b.reset&&!h.buttons.reset){clearSide(side);hands[side].calibration=cal;hands[side].detector.reset(cal);hands[side].buttons={...b};continue;}
-      if(b.mute){queue=queue.filter(e=>e.side!==side);if(!h.buttons.mute)audio.silenceGroup(group(side));h.detector.reset(cal);h.buttons={...b};continue;}
+      if(b.mute){$('grooveCapture'+side).textContent='ミュート';queue=queue.filter(e=>e.side!==side);if(!h.buttons.mute)audio.silenceGroup(group(side));h.detector.reset(cal);h.buttons={...b};continue;}
       h.buttons={...b};
       const gesture=h.detector.step({...sample,t},config);
-      h.power=h.detector.power;$('groovePower'+side).value=h.power;
+      h.power=h.detector.power;$('groovePower'+side).value=h.power;$('grooveCapture'+side).textContent=h.detector.capturing?'動きを認識中…':h.detector.blocked?'一度静止':'準備';
       if(gesture)trigger(side,gesture.kind,gesture.strength,t);
     }
     flush(t);
@@ -94,6 +94,7 @@ export function createGrooveUI($,audio,now){
   $('grooveBpm').oninput=()=>{$('grooveBpmValue').value=cfg().bpm+' BPM';origin=null;nextBeat=null;queue=[];audio.silence();};
   $('grooveSensitivity').oninput=()=>{$('grooveSensitivityValue').value=cfg().sensitivity.toFixed(1);};
   $('grooveKey').onchange=()=>{queue=[];audio.silence();};
+  $('grooveInput').onchange=()=>sides.forEach(side=>clearSide(side));
   function draw(t){
     if(!active)return;
     const c=$('grooveCanvas'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;

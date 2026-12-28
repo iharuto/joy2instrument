@@ -7,7 +7,7 @@ class FakeInput extends EventTarget {
   async startNotifications(){}
   report(gyro=0,accel=[0,0,1]){
     this.value=new DataView(new ArrayBuffer(62));
-    accel.forEach((v,i)=>this.value.setInt16(0x30+i*2,Math.round(v*4096),true));this.value.setInt16(0x36,gyro,true);
+    accel.forEach((v,i)=>this.value.setInt16(0x30+i*2,Math.round(v*4096),true));(Array.isArray(gyro)?gyro:[gyro,0,0]).forEach((v,i)=>this.value.setInt16(0x36+i*2,Math.round(v),true));
     this.dispatchEvent(new Event('characteristicvaluechanged'));
   }
 }
@@ -26,7 +26,7 @@ test('left then right connection, independent calibration and partial disconnect
   assert.ok(!html.includes('practicePage'));
   assert.ok(html.indexOf('id="connectL"')<html.indexOf('id="connectR"'));
   const elements=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],{textContent:'',disabled:false,value:'',style:{},setAttribute(){}}]));
-  for(const [key,value] of Object.entries({root:'60',scale:'pentatonic',axis:'mixed',sensitivity:'1',timbre:'glass',volume:'.55',articulation:'pulse',minGap:'.46',grooveAxis:'x',grooveBpm:'120',grooveKey:'57',grooveSensitivity:'1'}))elements[key].value=value;
+  for(const [key,value] of Object.entries({root:'60',scale:'pentatonic',axis:'mixed',sensitivity:'1',timbre:'glass',volume:'.55',articulation:'pulse',minGap:'.46',grooveInput:'auto',grooveBpm:'120',grooveKey:'57',grooveSensitivity:'1'}))elements[key].value=value;
   const devices={L:new Device(),R:new Device()};
   let clock=2000,frame;
   const names=['document','navigator','requestAnimationFrame','setInterval','performance'];
@@ -57,10 +57,14 @@ test('left then right connection, independent calibration and partial disconnect
     assert.equal(devices.L.gatt.connected,true);
     assert.equal(devices.R.gatt.connected,true);
     for(let i=0;i<12;i++){clock+=20;devices.L.input.report();devices.R.input.report();frame();}
-    for(let i=0;i<20;i++){clock+=20;devices.L.input.report(-2500);devices.R.input.report(2500);frame();}
-    assert.match(elements.groovePhraseL.textContent,/下降/);
-    assert.match(elements.groovePhraseR.textContent,/上昇/);
-    elements.R_bounce.onclick();assert.match(elements.groovePhraseR.textContent,/バウンス/);
+    for(let i=0;i<55;i++){clock+=20;const angle=2*Math.PI*i/55;
+      devices.L.input.report(Math.floor(i/12)%2===0?2500:-2500);
+      devices.R.input.report([2700*Math.cos(angle),2700*Math.sin(angle),0]);frame();
+    }
+    for(let i=0;i<20;i++){clock+=20;devices.L.input.report();devices.R.input.report();frame();}
+    assert.match(elements.groovePhraseL.textContent,/ジグザグ/);
+    assert.match(elements.groovePhraseR.textContent,/まる/);
+    elements.R_line.onclick();assert.match(elements.groovePhraseR.textContent,/直線/);
     elements.grooveBeat.onclick();assert.equal(elements.grooveBeat.textContent,'ビートを停止');
     elements.grooveBeat.onclick();assert.equal(elements.grooveBeat.textContent,'ビートを開始');
     elements.pageFree.onclick();assert.equal(elements.performancePage.hidden,false);

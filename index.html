@@ -55,15 +55,15 @@
 </div>
 <section id="groovePage" hidden>
   <section class="panel grooveStage">
-    <div class="sectionhead grooveHeader"><div><h2>Groove Lab</h2><p>一振りで短いフレーズ。左右の音を重ねて演奏。</p></div><button id="grooveBeat" aria-pressed="false">ビートを開始</button></div>
+    <div class="sectionhead grooveHeader"><div><h2>Groove Lab</h2><p>空中に形を描いて短いフレーズを演奏。</p></div><button id="grooveBeat" aria-pressed="false">ビートを開始</button></div>
     <canvas id="grooveCanvas" aria-label="リード・ベース・ビートの演奏タイムライン"></canvas>
-    <p id="grooveStatus" aria-live="polite">一振りで1フレーズ。左右のボタンでも試せます。</p>
+    <p id="grooveStatus" aria-live="polite">丸・直線・ジグザグを描いて、形ごとのフレーズを演奏。</p>
     <div class="grooveHands">
-      <section class="grooveHand grooveLeft" aria-label="左手のベース"><div class="grooveHandHead"><div><h3>左手 / Bass</h3><span>ベース＋リズム</span></div><progress id="groovePowerL" max="1" value="0"></progress></div><output id="groovePhraseL">—</output>
-        <div class="motifButtons"><button id="L_rise"><span>↗</span>上昇</button><button id="L_fall"><span>↘</span>下降</button><button id="L_bounce"><span>⌁</span>バウンス</button></div>
+      <section class="grooveHand grooveLeft" aria-label="左手のベース"><div class="grooveHandHead"><div><h3>左手 / Bass</h3><span>ベース＋リズム · </span><span id="grooveCaptureL">準備</span></div><progress id="groovePowerL" max="1" value="0"></progress></div><output id="groovePhraseL">—</output>
+        <div class="motifButtons"><button id="L_circle"><span>◯</span>まる</button><button id="L_line"><span>／</span>直線</button><button id="L_zigzag"><span>〰</span>ジグザグ</button></div>
       </section>
-      <section class="grooveHand grooveRight" aria-label="右手のメロディ"><div class="grooveHandHead"><div><h3>右手 / Lead</h3><span>シンセ・メロディ</span></div><progress id="groovePowerR" max="1" value="0"></progress></div><output id="groovePhraseR">—</output>
-        <div class="motifButtons"><button id="R_rise"><span>↗</span>上昇</button><button id="R_fall"><span>↘</span>下降</button><button id="R_bounce"><span>⌁</span>バウンス</button></div>
+      <section class="grooveHand grooveRight" aria-label="右手のメロディ"><div class="grooveHandHead"><div><h3>右手 / Lead</h3><span>シンセ・メロディ · </span><span id="grooveCaptureR">準備</span></div><progress id="groovePowerR" max="1" value="0"></progress></div><output id="groovePhraseR">—</output>
+        <div class="motifButtons"><button id="R_circle"><span>◯</span>まる</button><button id="R_line"><span>／</span>直線</button><button id="R_zigzag"><span>〰</span>ジグザグ</button></div>
       </section>
     </div>
   </section>
@@ -72,15 +72,15 @@
     <div class="grooveSettings">
       <label>テンポ <output id="grooveBpmValue">120 BPM</output><input id="grooveBpm" type="range" min="65" max="180" value="120" step="1"></label>
       <label>キー<select id="grooveKey"><option value="57">A minor</option><option value="60">C minor</option><option value="62">D minor</option><option value="64">E minor</option><option value="55">G minor</option></select></label>
-      <label>方向軸<select id="grooveAxis"><option value="mixed">Mixed (XYZ)</option><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select></label>
+      <label>認識センサー<select id="grooveInput"><option value="auto">ジャイロ＋加速度</option><option value="gyro">ジャイロのみ</option><option value="accel">加速度のみ</option></select></label>
       <label>感度 <output id="grooveSensitivityValue">1.0</output><input id="grooveSensitivity" type="range" min=".5" max="2.5" step=".1" value="1"></label>
       <label class="syncCheck"><input type="checkbox" id="grooveSync" checked> 16分音符に同期</label>
       <button id="grooveReset">演奏をリセット</button>
     </div>
-    <p class="small">振りの符号と強さで発音が決まります。反対に振る、素早く切り返す、小さく振る、を試してください。次の振りで同じ手のフレーズを切り替えます。左右のボタンでも試せます。</p>
+    <p class="small">丸を1周描く／直線に一振り／2回以上切り返す。ジェスチャーの後にいったん静止してください。振りの強さで音量・音色が変わります。形の認識には短い観測時間が必要です。各ボタンでもフレーズを試せます。</p>
     <p class="small">Joy-Con：右A／左←で手の状態をリセット、B／左↓でミュート、X/Y／左↑/→でオクターブを変更。</p>
   </section>
 </section>
-<footer>v0.8 · Web Bluetooth + Web Audio · <a href="https://github.com/iharuto/joy2instrument">GitHub</a></footer>
+<footer>v0.9 · Web Bluetooth + Web Audio · <a href="https://github.com/iharuto/joy2instrument">GitHub</a></footer>
 </main><script type="module" src="app.js"></script>
 </body></html>
